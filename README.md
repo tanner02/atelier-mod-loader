@@ -12,13 +12,13 @@ Import mod ZIPs, enable the mods you want, and launch the game normally. The loa
 4. Select a mod and use **Enable** or **Disable**.
 5. Select **Install loader**, then launch through your usual game shortcut, launcher, or Steam.
 
-The optional **Resleriana-PC-Character-Menu.zip** is available in the first release. It contains only mod assets and loader metadata—import it directly into this loader. After loading your save, press **R3** to choose a free-roam character.
+The optional **Resleriana-PC-Character-Menu.zip** is available in the first release. It contains only mod assets and loader metadataâ€”import it directly into this loader. After loading your save, press **R3** to choose a free-roam character.
 
-Dungeon smashes use the selected character's own equipment where supported, including Lara's umbrella and Wilbell's broom. Corneria is weaponless. Plachta holds her book in her right hand, and Izana uses only her right-hand weapon.
+Dungeon smashes use the selected character's own equipment where supported, including Lara's umbrella and Wilbell's broom.
 
 ZIPs are extracted once during import. Each launch uses the extracted files. Dark mode is the default; light mode is also available.
 
-Nexus Mods pages: [Atelier Mod Loader](https://www.nexusmods.com/atelierreslerianatheredalchemistthewhiteguardian/mods/6) � [Character Menu](https://www.nexusmods.com/atelierreslerianatheredalchemistthewhiteguardian/mods/5).
+Nexus Mods pages: [Atelier Mod Loader](https://www.nexusmods.com/atelierreslerianatheredalchemistthewhiteguardian/mods/6) · [Character Menu](https://www.nexusmods.com/atelierreslerianatheredalchemistthewhiteguardian/mods/5).
 
 ## Removing or updating
 
@@ -36,4 +36,4 @@ Updates are checked automatically when you open the app and every six hours whil
 
 This is an early experimental release. Please [report issues](https://github.com/tanner02/atelier-mod-loader/issues) with your game version and what happened. **View log** opens the loader log.
 
-[Build from source](docs/Building.md) · [Mod package format](docs/Package-Format.txt)
+[Build from source](docs/Building.md) Â· [Mod package format](docs/Package-Format.txt)
