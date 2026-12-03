@@ -24,7 +24,9 @@ Nexus Mods pages: [Atelier Mod Loader](https://www.nexusmods.com/atelierresleria
 
 **Uninstall loader** removes automatic startup and keeps your imported mods.
 
-Updates are checked automatically when you open the app and every six hours while it stays open. New builds download in the background, verify their checksum, and install themselves when the game is closed and the loader is idle. The app replaces its EXE, reopens, and refreshes the installed loader copy. You can also use **Check updates**.
+In the regular GitHub edition, updates are checked automatically when you open the app and every six hours while it stays open. New builds download in the background, verify their checksum, and install themselves when the game is closed and the loader is idle. The app replaces its EXE, reopens, and refreshes the installed loader copy. You can also use **Check updates**.
+
+The Nexus edition has no in-app updater. To update it, close the game and loader, download the new Nexus ZIP, and replace the old EXE. Reopen the loader to refresh the installed worker; your imported mods stay in the library. See [Nexus build instructions](docs/Building.md#nexus-edition).
 
 ## Things to know
 

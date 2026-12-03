@@ -17,7 +17,7 @@ public static class Updates {
  static readonly HttpClient client=CreateClient();
  static string Pending {get{return Storage.Safe(Storage.Root,"Updates/pending.json");}}
  static HttpClient CreateClient(){var value=new HttpClient{Timeout=TimeSpan.FromMinutes(5)};value.DefaultRequestHeaders.UserAgent.ParseAdd("AtelierModLoader/0.3.0");return value;}
- public static void Log(string message){try{File.AppendAllText(Path.Combine(Storage.Root,"session.log"),DateTime.Now.ToString("HH:mm:ss ")+message+Environment.NewLine);}catch{}}
+ public static void Log(string message){Storage.Log(message);}
  static DateTime BuildUtc {get{string text=Assembly.GetExecutingAssembly().GetCustomAttributes<AssemblyMetadataAttribute>().FirstOrDefault(a=>a.Key=="BuildUtc")?.Value;return DateTime.TryParse(text,CultureInfo.InvariantCulture,DateTimeStyles.RoundtripKind,out var value)?value.ToUniversalTime():DateTime.MaxValue;}}
  public static string EligibleHash(LoaderRelease release,Version current,DateTime build){
   if(release.draft||!Version.TryParse((release.tag_name??"").TrimStart('v','V').Split('-')[0],out var version)||version<new Version(current.Major,current.Minor,current.Build))return null;

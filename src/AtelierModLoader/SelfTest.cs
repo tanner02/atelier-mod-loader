@@ -28,7 +28,13 @@ public static class SelfTest {
    using (var w = new StreamWriter(z.CreateEntry("wrapper/files/" + path).Open())) w.Write("modded");
   }
   try {
+#if ATELIER_UPDATER
    Updates.SelfTest(root);
+#else
+   var loaderAssembly=typeof(SelfTest).Assembly;
+   Check(loaderAssembly.GetType("AtelierModLoader.Updates")==null&&loaderAssembly.GetType("AtelierModLoader.UpdatePackage")==null,"updater types are not in the Nexus assembly");
+   Check(!loaderAssembly.GetReferencedAssemblies().Any(a=>a.Name.StartsWith("System.Net",StringComparison.Ordinal)), "Nexus assembly has no direct System.Net reference");
+#endif
    Mod imported = Storage.Import(zip); Check(File.ReadAllText(target) == "original", "import leaves game untouched");
    Reject(() => Storage.Import(zip), "duplicate package rejected");
    File.Move(zip,zip+".offline"); // Subsequent launches must use the extracted library, never the source ZIP.
@@ -127,6 +133,7 @@ public static class SelfTest {
    }
    using (var lease = Sessions.Acquire(game)) { }
    using (var lease = Sessions.Acquire(game)) { }
+#if ATELIER_UPDATER
    if(arguments.Length>4){
     Startup.Install(game);
     File.Copy(arguments[4],Path.Combine(Startup.Folder(game),"AtelierModLoader.exe"),true);
@@ -141,12 +148,18 @@ public static class SelfTest {
     Check(Storage.Hash(Path.Combine(Startup.Folder(game),"AtelierModLoader.exe"))==updateHash,"hidden updater refreshes installed game-folder worker without a GUI");
     Startup.Uninstall(game);
    }
+#endif
    string runtimePath=System.Runtime.InteropServices.RuntimeInformation.FrameworkDescription+"; "+String.Join("; ",Process.GetCurrentProcess().Modules.Cast<ProcessModule>().Where(m=>m.ModuleName.Contains("coreclr",StringComparison.OrdinalIgnoreCase)||m.ModuleName.Contains("hostpolicy",StringComparison.OrdinalIgnoreCase)).Select(m=>m.FileName));
-   string checkedPaths="import, duplicate, apply/restore, interrupted stages, conflicts, external edit preservation, partial rollback, unsafe ZIP paths, mutex reacquisition, update checksum rejection, replacement/backup/rollback, downgrade/host checks";
+   string checkedPaths="import, duplicate, apply/restore, interrupted stages, conflicts, external edit preservation, partial rollback, unsafe ZIP paths, mutex reacquisition";
    if(arguments.Length>1)checkedPaths+=", compatible Character Menu import";
    if(arguments.Length>2)checkedPaths+=", game process lifecycle";
    if(arguments.Length>3)checkedPaths+=", native normal-launch bootstrap, VERSION forwarding, selection sync, GUI bypass, proxy conflicts/uninstall";
+#if ATELIER_UPDATER
+   checkedPaths+=", update checksum rejection, replacement/backup/rollback, downgrade/host checks";
    if(arguments.Length>4)checkedPaths+=", hidden updater process lifecycle";
+#else
+   checkedPaths+=", Nexus updater code and network references absent";
+#endif
    File.WriteAllText(Path.Combine(root, "PASS.txt"),"PASS "+checkedPaths+".\r\nLoaded runtime: "+runtimePath);
    File.WriteAllText(Path.Combine(Path.GetDirectoryName(AppPaths.Executable), "self-test-result.txt"), File.ReadAllText(Path.Combine(root, "PASS.txt")) + "\r\nFixture: " + root);
    return 0;

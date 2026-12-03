@@ -19,7 +19,12 @@
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
     <ApplicationDefaultFont>Segoe UI, 10pt</ApplicationDefaultFont>
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <AtelierNexusEdition Condition="Exists('$(MSBuildProjectDirectory)/../../.nexus-edition')">true</AtelierNexusEdition>
+    <DefineConstants Condition="'$(AtelierNexusEdition)' != 'true'">$(DefineConstants);ATELIER_UPDATER</DefineConstants>
   </PropertyGroup>
+  <ItemGroup Condition="'$(AtelierNexusEdition)' == 'true'">
+    <Compile Remove="Updates.cs" />
+  </ItemGroup>
   <ItemGroup>
     <AssemblyMetadata Include="BuildUtc" Value="$([System.DateTime]::UtcNow.ToString('O'))" />
     <EmbeddedResource Include="support/build.json" LogicalName="support/build.json" />
