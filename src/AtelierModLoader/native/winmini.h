@@ -1,0 +1,34 @@
+typedef unsigned long DWORD;
+typedef unsigned long long SIZE_T;
+typedef int BOOL;
+typedef unsigned short WORD;
+typedef unsigned char BYTE;
+typedef unsigned short WCHAR;
+typedef void *HANDLE;
+typedef void *HMODULE;
+#define API __declspec(dllimport)
+API HMODULE GetModuleHandleW(const WCHAR *);
+API DWORD GetModuleFileNameW(HMODULE, WCHAR *, DWORD);
+API DWORD GetSystemDirectoryW(WCHAR *, DWORD);
+API DWORD GetCurrentProcessId(void);
+API DWORD GetTickCount(void);
+API DWORD GetEnvironmentVariableW(const WCHAR *, WCHAR *, DWORD);
+API HANDLE GetCurrentProcess(void);
+API BOOL VirtualProtect(void *, SIZE_T, DWORD, DWORD *);
+API BOOL FlushInstructionCache(HANDLE, const void *, SIZE_T);
+API BOOL DisableThreadLibraryCalls(HMODULE);
+API HANDLE CreateEventW(void *, BOOL, BOOL, const WCHAR *);
+API DWORD WaitForMultipleObjects(DWORD, const HANDLE *, BOOL, DWORD);
+API BOOL CloseHandle(HANDLE);
+API void ExitProcess(DWORD);
+API HMODULE LoadLibraryExW(const WCHAR *, HANDLE, DWORD);
+API void *GetProcAddress(HMODULE, const char *);
+API int MessageBoxW(HANDLE, const WCHAR *, const WCHAR *, unsigned int);
+typedef struct {
+ DWORD cb; WCHAR *reserved, *desktop, *title;
+ DWORD x,y,xSize,ySize,xCount,yCount,fill,flags;
+ WORD show, reservedSize; BYTE *reservedBytes;
+ HANDLE input, output, error;
+} STARTUPINFO;
+typedef struct { HANDLE process, thread; DWORD pid, tid; } PROCESSINFO;
+API BOOL CreateProcessW(const WCHAR *, WCHAR *, void *, void *, BOOL, DWORD, void *, const WCHAR *, STARTUPINFO *, PROCESSINFO *);

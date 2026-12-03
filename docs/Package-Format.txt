@@ -1,0 +1,38 @@
+Atelier asset package format (version 0.1)
+
+ZIP layout
+  atelier-mod.json
+  files/
+    AtelierReslerianaRW_Data/
+      StreamingAssets/
+        ...your modded asset files...
+
+Example atelier-mod.json
+{
+  "name": "My asset mod",
+  "version": "1.0",
+  "game": "resleriana-rw-pc",
+  "files": [
+    {
+      "path": "AtelierReslerianaRW_Data/StreamingAssets/aa/Embed/example.bundle",
+      "sha256": "LOWERCASE_SHA256_OF_THE_MODDED_FILE",
+      "original_sha256": "LOWERCASE_SHA256_OF_THE_REQUIRED_ORIGINAL"
+    }
+  ]
+}
+
+SHA256 is required for every listed payload file. original_sha256 is optional.
+Supplying an original hash allows the loader to reject incompatible game assets
+before loading the mod. Paths are relative to the game root and use forward
+slashes. Include every modified asset and any corresponding catalog changes.
+The loader does not rebuild Addressables catalogs or patch dependencies for you.
+Runtime injection commands are not part of this package format.
+
+Loose ZIP format
+You may instead ZIP the AtelierReslerianaRW_Data/StreamingAssets folder directly.
+The loader uses the ZIP filename as the mod name and calculates its payload hashes.
+Loose packages have no required original hash; the session baseline is backed up.
+Conflicts are checked by target path, not by serialized Unity objects inside a file.
+
+Imports are limited to 2 GB uncompressed and 8192 ZIP entries. Asset manifests
+support up to 4096 target files. Symlinks and unsafe or ambiguous paths are rejected.

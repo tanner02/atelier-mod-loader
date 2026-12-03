@@ -1,0 +1,127 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.IO.Compression;
+using System.Linq;
+using System.Diagnostics;
+using System.Threading;
+namespace AtelierModLoader {
+public static class SelfTest {
+ static void Check(bool result, string label) { if (!result) throw new Exception("FAIL: " + label); }
+ static void Reject(Action action, string label) {
+  bool failed = false; try { action(); } catch { failed = true; }
+  Check(failed, label);
+ }
+ public static int Run(string[] arguments) {
+  string root = Path.Combine(Path.GetTempPath(), "AtelierLoaderTests-" + Guid.NewGuid().ToString("N"));
+  Storage.Root = root; Directory.CreateDirectory(root); Storage.UnpackRuntime();
+  string game = Path.Combine(root, "Game with spaces"); Directory.CreateDirectory(game);
+  File.WriteAllText(Path.Combine(game, "AtelierReslerianaRW.exe"), "fixture");
+  string path = "AtelierReslerianaRW_Data/StreamingAssets/test.txt";
+  string target = Storage.Safe(game, path); Directory.CreateDirectory(Path.GetDirectoryName(target)); File.WriteAllText(target, "original");
+  string original = Storage.Hash(target);
+  string payload = Path.Combine(root, "source.txt"); File.WriteAllText(payload, "modded"); string hash = Storage.Hash(payload);
+  var mod = new Mod { name = "Fixture mod", version = "1", files = new List<ModFile> { new ModFile { path = path, sha256 = hash, original_sha256 = original } } };
+  string zip = Path.Combine(root, "mod.zip");
+  using (var z = ZipFile.Open(zip, ZipArchiveMode.Create)) {
+   using (var w = new StreamWriter(z.CreateEntry("wrapper/atelier-mod.json").Open())) w.Write(Storage.Json.Serialize(mod));
+   using (var w = new StreamWriter(z.CreateEntry("wrapper/files/" + path).Open())) w.Write("modded");
+  }
+  try {
+   Mod imported = Storage.Import(zip); Check(File.ReadAllText(target) == "original", "import leaves game untouched");
+   Reject(() => Storage.Import(zip), "duplicate package rejected");
+   File.Move(zip,zip+".offline"); // Subsequent launches must use the extracted library, never the source ZIP.
+   var mods = new List<Mod> { imported };
+   var plan = Sessions.Plan(game, mods); Sessions.Apply(plan, s => { });
+   Check(Storage.Hash(target) == hash, "normal apply");
+   Check(Storage.Hash(Storage.Safe(game, plan.backupPath + "/" + path)) == original, "original retained exactly");
+   Sessions.Restore(game, s => { }); Sessions.Restore(game, s => { });
+   Check(Storage.Hash(target) == original && !File.Exists(Sessions.Marker(game)), "repeatable restore");
+   // Simulate process loss after journal creation, original rename, partial copy, and restored target.
+   for (int step = 0; step < 4; step++) {
+    plan = Sessions.Plan(game, mods); Storage.Save(Sessions.Marker(game), plan);
+    string backup = Storage.Safe(game, plan.backupPath + "/" + path);
+    if (step > 0) { Directory.CreateDirectory(Path.GetDirectoryName(backup)); File.Move(target, backup); }
+    if (step == 2) File.WriteAllText(target + ".atelier-loader-writing", "partial");
+    if (step == 3) File.Move(backup, target);
+    Sessions.Restore(game, s => { });
+    Check(Storage.Hash(target) == original && !File.Exists(target + ".atelier-loader-writing"), "interrupted stage " + step);
+   }
+   Reject(() => Sessions.Plan(game, new List<Mod> { imported, imported }), "conflicting mods rejected");
+   plan = Sessions.Plan(game, mods); Sessions.Apply(plan, s => { }); File.WriteAllText(target, "external edit");
+   Reject(() => Sessions.Restore(game, s => { }), "external changes preserved");
+   Check(File.ReadAllText(target) == "external edit" && File.Exists(Sessions.Marker(game)), "recovery journal retained");
+   File.WriteAllText(target, "modded"); Sessions.Restore(game, s => { });
+   // Added files have no original and disappear at restore.
+   imported.files[0].original_sha256 = null; File.Delete(target);
+   plan = Sessions.Plan(game, mods); Sessions.Apply(plan, s => { }); Sessions.Restore(game, s => { }); Check(!File.Exists(target), "new file removed on restore");
+   File.WriteAllText(target, "original"); imported.files[0].original_sha256 = original;
+   // Failed mid-install still restores every original through the durable plan.
+   plan = Sessions.Plan(game, mods); plan.files.Add(new Entry { path = "AtelierReslerianaRW_Data/StreamingAssets/missing.txt", source = Path.Combine(root, "missing"), originalHash = null, modHash = hash });
+   Reject(() => Sessions.Apply(plan, s => { }), "partial install failure"); Sessions.Restore(game, s => { }); Check(Storage.Hash(target) == original, "failed apply rolled back");
+   Reject(() => Storage.Safe(root, "../escape"), "path traversal"); Reject(() => Storage.Safe(root, "C:/escape"), "absolute path"); Reject(() => Storage.Safe(root, "a:stream"), "ADS path");
+   string bad = Path.Combine(root, "bad.zip");
+   using (var z = ZipFile.Open(bad, ZipArchiveMode.Create)) using (var w = new StreamWriter(z.CreateEntry("../escape.txt").Open())) w.Write("bad");
+   Reject(() => Storage.Import(bad), "ZIP traversal rejected");
+   string loose = Path.Combine(root, "loose.zip");
+   using (var z = ZipFile.Open(loose, ZipArchiveMode.Create)) using (var w = new StreamWriter(z.CreateEntry("folder/" + path).Open())) w.Write("loose");
+   Mod looseMod = Storage.Import(loose); Check(looseMod.files.Count == 1 && !looseMod.characterMenu, "raw asset ZIP import");
+   Reject(() => Storage.Safe(root, "a/NUL.txt"), "Windows device alias");
+   Reject(() => Storage.Safe(root, "a/file. "), "Windows trailing alias");
+   if (arguments.Length > 1) {
+    Mod character = Storage.Import(arguments[1]);
+    Check(character.characterMenu && character.files.Count == 31, "existing PC character package import");
+   }
+   if (arguments.Length > 2) {
+    File.Copy(arguments[2], Path.Combine(game, "AtelierReslerianaRW.exe"), true);
+    int result = Sessions.Run(game, new[] { imported.id });
+    Check(result == 0 && File.ReadAllText(Path.Combine(game, "fixture-observed.txt")) == "modded", "normal session launch sees enabled asset");
+    Check(Storage.Hash(target) == original && !File.Exists(Sessions.Marker(game)), "normal session automatically restores on process exit");
+   }
+   if (arguments.Length > 3) {
+    foreach(var installed in Storage.Mods()) { installed.enabled = installed.id == imported.id; Storage.Save(Path.Combine(Storage.ModFolder(installed), "installed.json"), installed); }
+    File.Copy(arguments[3], Path.Combine(game, "AtelierReslerianaRW.exe"), true);
+    string exeHash = Storage.Hash(Path.Combine(game, "AtelierReslerianaRW.exe"));
+    string proxy = Path.Combine(game, "version.dll");
+    File.WriteAllText(proxy, "another loader");
+    Reject(() => Startup.Install(game), "existing proxy preserved"); Check(File.ReadAllText(proxy)=="another loader", "foreign DLL untouched"); File.Delete(proxy);
+    Startup.Install(game); Check(Startup.Installed(game), "startup installation receipt");
+    Check(Storage.Hash(Path.Combine(game, "AtelierReslerianaRW.exe")) == exeHash, "game executable unchanged");
+    for(int launch=0; launch<2; launch++) {
+     File.Delete(Path.Combine(game,"fixture-observed.txt"));
+     using(var process=Process.Start(new ProcessStartInfo(Path.Combine(game,"AtelierReslerianaRW.exe")) {WorkingDirectory=game,UseShellExecute=false})) {
+      Check(process.WaitForExit(30000), "native normal launch finishes");
+      Check(process.ExitCode==0, "native entry redirect and VERSION forwarding");
+     }
+     DateTime until=DateTime.UtcNow.AddSeconds(15);
+     while(File.Exists(Sessions.Marker(game)) && DateTime.UtcNow<until) Thread.Sleep(100);
+     Check(File.ReadAllText(Path.Combine(game,"fixture-observed.txt")) == (launch==0 ? "modded" : "original"), "normal launch enabled selection " + launch);
+     Check(Storage.Hash(target)==original && !File.Exists(Sessions.Marker(game)), "normal launch restores originals " + launch);
+     imported.enabled=false; Storage.Save(Path.Combine(Storage.ModFolder(imported),"installed.json"),imported); Startup.Sync(game);
+    }
+    imported.enabled=true; Storage.Save(Path.Combine(Storage.ModFolder(imported),"installed.json"),imported); Startup.Sync(game);
+    for(int launch=0;launch<2;launch++) {
+     using(var process=Process.Start(new ProcessStartInfo(Path.Combine(game,"AtelierReslerianaRW.exe")) {WorkingDirectory=game,UseShellExecute=false})) {
+      Check(process.WaitForExit(30000) && process.ExitCode==0, "quick consecutive normal launch " + launch);
+     }
+    }
+    DateTime recovered=DateTime.UtcNow.AddSeconds(15);
+    while(File.Exists(Sessions.Marker(game)) && DateTime.UtcNow<recovered) Thread.Sleep(100);
+    Check(Storage.Hash(target)==original && !File.Exists(Sessions.Marker(game)), "quick restart serialized recovery");
+    Check(Sessions.Run(game,new[]{imported.id})==0, "GUI session bypasses installed proxy");
+    File.WriteAllText(proxy,"external change"); Reject(()=>Startup.Uninstall(game),"changed proxy preserved on uninstall");
+    Check(File.ReadAllText(proxy)=="external change", "changed DLL retained");
+    File.Delete(proxy); Startup.Uninstall(game);
+    Check(!Startup.Installed(game) && !File.Exists(proxy) && Storage.Hash(target)==original, "startup uninstall leaves original game");
+   }
+   using (var lease = Sessions.Acquire(game)) { }
+   using (var lease = Sessions.Acquire(game)) { }
+   File.WriteAllText(Path.Combine(root, "PASS.txt"), "PASS import, duplicate, apply/restore, interrupted stages, conflicts, external edit preservation, partial rollback, unsafe ZIP paths, native normal-launch bootstrap, VERSION forwarding, automatic restoration, selection sync, GUI bypass, proxy conflicts/uninstall, mutex reacquisition.");
+   File.WriteAllText(Path.Combine(Path.GetDirectoryName(System.Reflection.Assembly.GetExecutingAssembly().Location), "self-test-result.txt"), File.ReadAllText(Path.Combine(root, "PASS.txt")) + "\r\nFixture: " + root);
+   return 0;
+  } catch (Exception e) {
+   File.WriteAllText(Path.Combine(Path.GetDirectoryName(System.Reflection.Assembly.GetExecutingAssembly().Location), "self-test-result.txt"), e.ToString() + "\r\nFixture: " + root); return 1;
+  }
+ }
+}
+}

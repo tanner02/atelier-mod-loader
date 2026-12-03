@@ -1,0 +1,7 @@
+/outputs/
+/work/
+*.o
+*.lib
+*.exp
+*.pdb
+/src/AtelierModLoader/native/LoaderNativeFixture.exe
