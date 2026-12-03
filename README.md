@@ -12,7 +12,7 @@ Import mod ZIPs, enable the mods you want, and launch the game normally. The loa
 4. Select a mod and use **Enable** or **Disable**.
 5. Select **Install loader**, then launch through your usual game shortcut, launcher, or Steam.
 
-The optional **Resleriana-PC-Character-Menu.zip** is available in the first release. Import it to choose free-roam characters with **R3** after loading your save.
+The optional **Resleriana-PC-Character-Menu.zip** is available in the first release. It contains only mod assets and loader metadata—import it directly into this loader. After loading your save, press **R3** to choose a free-roam character.
 
 ZIPs are extracted once during import. Each launch uses the extracted files. Dark mode is the default; light mode is also available.
 
