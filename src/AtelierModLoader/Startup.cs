@@ -29,7 +29,7 @@ public static class Startup {
     throw new IOException("The .atelier-loader folder already exists without an installation receipt. Review it before installing.");
    Directory.CreateDirectory(Folder(game));
    string worker = Path.Combine(Folder(game), "AtelierModLoader.exe");
-   string source = Assembly.GetExecutingAssembly().Location;
+   string source = AppPaths.Executable;
    if (!Path.GetFullPath(source).Equals(Path.GetFullPath(worker), StringComparison.OrdinalIgnoreCase)) {
     File.Copy(source, worker + ".writing", true);
     if (File.Exists(worker)) File.Replace(worker + ".writing", worker, null); else File.Move(worker + ".writing", worker);
@@ -60,7 +60,7 @@ public static class Startup {
    if (File.Exists(dll)) File.Delete(dll);
    File.Delete(Settings(game));
    string worker = Path.Combine(Folder(game), "AtelierModLoader.exe");
-   if (!Path.GetFullPath(worker).Equals(Path.GetFullPath(Assembly.GetExecutingAssembly().Location), StringComparison.OrdinalIgnoreCase) && File.Exists(worker)) File.Delete(worker);
+   if (!Path.GetFullPath(worker).Equals(Path.GetFullPath(AppPaths.Executable), StringComparison.OrdinalIgnoreCase) && File.Exists(worker)) File.Delete(worker);
    if (!Directory.EnumerateFileSystemEntries(Folder(game)).Any()) Directory.Delete(Folder(game));
   }
  }
@@ -73,7 +73,7 @@ public static class Startup {
   try { if (!SetEvent(handle)) throw new IOException("Could not signal game startup."); } finally { CloseHandle(handle); }
  }
  public static int Run(int pid, string handshake) {
-  string game = Path.GetDirectoryName(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location));
+  string game = Path.GetDirectoryName(Path.GetDirectoryName(AppPaths.Executable));
   try {
    var config = Storage.Read<StartupConfig>(Settings(game));
    Storage.Root = config.libraryRoot; Directory.CreateDirectory(Storage.Root); Storage.UnpackRuntime();

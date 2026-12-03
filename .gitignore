@@ -1,5 +1,7 @@
 /outputs/
 /work/
+**/bin/
+**/obj/
 *.o
 *.lib
 *.exp

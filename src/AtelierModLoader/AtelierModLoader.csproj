@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>true</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <PublishTrimmed>false</PublishTrimmed>
+    <DebugType>none</DebugType>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <Version>0.3.0</Version>
+    <AssemblyTitle>Atelier Mod Loader</AssemblyTitle>
+    <Description>Experimental mod loader for Atelier Resleriana RW PC</Description>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <ApplicationDefaultFont>Segoe UI, 10pt</ApplicationDefaultFont>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+  </PropertyGroup>
+  <ItemGroup>
+    <AssemblyMetadata Include="BuildUtc" Value="$([System.DateTime]::UtcNow.ToString('O'))" />
+    <EmbeddedResource Include="support/build.json" LogicalName="support/build.json" />
+    <EmbeddedResource Include="support/payload-manifest.json" LogicalName="support/payload-manifest.json" />
+    <EmbeddedResource Include="support/runtime/layout.json" LogicalName="support/runtime/layout.json" />
+    <EmbeddedResource Include="support/runtime/selector.bin" LogicalName="support/runtime/selector.bin" />
+    <EmbeddedResource Include="native/version.dll" LogicalName="bootstrap/version.dll" />
+    <EmbeddedResource Include="ThirdPartyNotices.txt" LogicalName="licenses/ThirdPartyNotices.txt" />
+  </ItemGroup>
+</Project>

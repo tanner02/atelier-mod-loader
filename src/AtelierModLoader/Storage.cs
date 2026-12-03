@@ -10,7 +10,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
-using System.Web.Script.Serialization;
+using System.Text.Json;
 using System.Windows.Forms;
 namespace AtelierModLoader {
 public class ModFile { public string path; public string sha256; public string original_sha256; }
@@ -22,6 +22,12 @@ public class Mod {
  public override string ToString() { return name + (enabled ? " · Enabled" : " · Disabled"); }
 }
 public class Config { public string gamePath = ""; public bool darkMode = true; }
+public static class AppPaths { public static string Executable { get { return Environment.ProcessPath ?? throw new IOException("Could not find the loader executable."); } } }
+public sealed class JsonCodec {
+ readonly JsonSerializerOptions options = new JsonSerializerOptions { IncludeFields = true };
+ public string Serialize<T>(T value) { return JsonSerializer.Serialize(value, options); }
+ public T Deserialize<T>(string text) { if(text.Length > 16*1024*1024) throw new IOException("JSON exceeds the supported size."); return JsonSerializer.Deserialize<T>(text,options); }
+}
 public class Entry { public string path, originalHash, modHash, source; }
 public class Journal {
  public string gamePath, backupPath;
@@ -30,8 +36,8 @@ public class Journal {
 public static class Storage {
  public static string Root = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AtelierModLoader");
  public static string Library { get { return Path.Combine(Root, "Mods"); } }
- public static string Runtime { get { return Path.Combine(Root, "Runtime-v1"); } }
- public static JavaScriptSerializer Json = new JavaScriptSerializer { MaxJsonLength = 16 * 1024 * 1024 };
+ public static string Runtime { get { return Path.Combine(Root, "Runtime-v2"); } }
+ public static JsonCodec Json = new JsonCodec();
  public static string Hash(string path) {
   using (var stream = File.OpenRead(path)) using (var sha = SHA256.Create())
    return BitConverter.ToString(sha.ComputeHash(stream)).Replace("-", "").ToLowerInvariant();

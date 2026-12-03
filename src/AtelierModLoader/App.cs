@@ -18,6 +18,10 @@ public class MainForm : Form {
  bool busy, dark;
  string notice = "";
  DateTime noticeUntil;
+ bool checkingUpdates,applyingUpdate,checkingWorker,workerCurrent;
+ UpdatePackage pendingUpdate;
+ readonly LinkLabel updateLink=new LinkLabel();
+ DateTime nextUpdateCheck=DateTime.UtcNow.AddHours(6);
  public MainForm() {
   settings = File.Exists(ConfigPath) ? Storage.Read<Config>(ConfigPath) : new Config(); dark = settings.darkMode;
   SuspendLayout();
@@ -62,14 +66,17 @@ public class MainForm : Form {
   foreach(Control button in actions.Controls){button.Dock=DockStyle.Fill;button.Margin=new Padding(0,0,8,0);}uninstall.Margin=Padding.Empty;
   layout.Controls.Add(actions,0,4);
   status.Dock=DockStyle.Fill;status.AutoEllipsis=true;status.TextAlign=ContentAlignment.MiddleLeft;status.Margin=Padding.Empty;layout.Controls.Add(status,0,5);
-  var footer=new TableLayoutPanel{Dock=DockStyle.Fill,ColumnCount=2,Margin=Padding.Empty};
-  footer.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));footer.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute,75));
+  var footer=new TableLayoutPanel{Dock=DockStyle.Fill,ColumnCount=3,Margin=Padding.Empty};
+  footer.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));footer.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute,115));footer.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute,75));
   footer.Controls.Add(new Label{Text="Unpacked once. Ready for your next adventure.",AutoSize=true,Font=new Font("Segoe UI",8.5f),Tag="muted",Margin=Padding.Empty},0,0);
   var log=new LinkLabel{Text="View log",AutoSize=true,Anchor=AnchorStyles.Top|AnchorStyles.Right,Font=new Font("Segoe UI",8.5f),Margin=Padding.Empty};
-  log.LinkClicked+=(s,e)=>{string path=Path.Combine(Storage.Root,"session.log");if(File.Exists(path))Process.Start(new ProcessStartInfo(path){UseShellExecute=true});};footer.Controls.Add(log,1,0);layout.Controls.Add(footer,0,6);
+  updateLink.Text="Check updates";updateLink.AutoSize=true;updateLink.Anchor=AnchorStyles.Top|AnchorStyles.Right;updateLink.Font=new Font("Segoe UI",8.5f);updateLink.Margin=Padding.Empty;updateLink.LinkClicked+=(s,e)=>CheckUpdates(true);footer.Controls.Add(updateLink,1,0);
+  log.LinkClicked+=(s,e)=>{string path=Path.Combine(Storage.Root,"session.log");ShowText("Loader log",File.Exists(path)?File.ReadAllText(path):"No log entries yet.");};
+  var information=new ContextMenuStrip();information.Items.Add("Bundled runtime licenses",null,(s,e)=>{using var stream=System.Reflection.Assembly.GetExecutingAssembly().GetManifestResourceStream("licenses/ThirdPartyNotices.txt");using var reader=new StreamReader(stream);ShowText("Bundled .NET licenses",reader.ReadToEnd());});log.ContextMenuStrip=information;
+  footer.Controls.Add(log,2,0);layout.Controls.Add(footer,0,6);
   Controls.Add(layout); EnableDrop(this); ApplyTheme();
   var timer=new System.Windows.Forms.Timer{Interval=1000};timer.Tick+=(s,e)=>UpdateStatus();timer.Start();
-  FormClosed+=(s,e)=>{timer.Dispose();tips.Dispose();};Shown+=(s,e)=>{RefreshMods(null);Recover();File.WriteAllText(Path.Combine(Storage.Root,"Interface","Display.txt"),"DPI="+DeviceDpi+" Client="+ClientSize+" Auto="+AutoScaleDimensions+" Current="+CurrentAutoScaleDimensions+" Font="+Font.Size);};
+  FormClosed+=(s,e)=>{timer.Dispose();tips.Dispose();};Shown+=(s,e)=>{if(Program.UpdateConfirmation!=null)Updates.Confirm(Program.UpdateConfirmation);RefreshMods(null);Recover();CheckUpdates(false);};
   DpiChanged+=(s,e)=>list.RefreshDpi(e.DeviceDpiNew);
   AutoScaleDimensions=new SizeF(96,96);AutoScaleMode=AutoScaleMode.Dpi;ResumeLayout(true);
  }
@@ -78,6 +85,7 @@ public class MainForm : Form {
  void SaveSettings(){Storage.Save(ConfigPath,settings);}
  void Notify(string message){notice=message;noticeUntil=DateTime.UtcNow.AddSeconds(12);UpdateStatus();}
  void Error(Exception error){MessageBox.Show(this,error.Message,"Atelier Mod Loader",MessageBoxButtons.OK,MessageBoxIcon.Warning);}
+ void ShowText(string title,string text){using var window=new Form{Text=title,ClientSize=new Size(780,480),StartPosition=FormStartPosition.CenterParent,BackColor=Palette.Background,ForeColor=Palette.Ink,ShowIcon=false,Font=new Font("Segoe UI",10)};window.Controls.Add(new TextBox{Text=text,Multiline=true,ReadOnly=true,ScrollBars=ScrollBars.Both,WordWrap=false,Dock=DockStyle.Fill,BackColor=Palette.Surface,ForeColor=Palette.Ink,BorderStyle=BorderStyle.None,Font=new Font("Consolas",9)});window.ShowDialog(this);}
  [DllImport("dwmapi.dll")]static extern int DwmSetWindowAttribute(IntPtr window,int attribute,ref int value,int size);
  void ApplyTheme(){
   Palette.Set(dark);theme.Text=dark?"Light mode":"Dark mode";
@@ -114,6 +122,26 @@ public class MainForm : Form {
   try{Directory.Delete(Storage.ModFolder(mod),true);Startup.Sync(settings.gamePath);RefreshMods(null);}catch(Exception e){Error(e);}
  }
  void Recover(){if(String.IsNullOrEmpty(settings.gamePath)||Sessions.GameRunning())return;try{using(var lease=Sessions.Acquire(settings.gamePath))Sessions.Restore(settings.gamePath,s=>{});}catch(Exception e){Error(e);}}
+ async void CheckUpdates(bool manual){
+  if(checkingUpdates||applyingUpdate)return;checkingUpdates=true;nextUpdateCheck=DateTime.UtcNow.AddHours(6);updateLink.Enabled=false;
+  if(manual)Notify("Checking for loader updates…");
+  try{var package=await Updates.Check(manual);if(IsDisposed)return;if(package!=null){pendingUpdate=package;Notify("Update downloaded. Installation will wait until the game is closed.");}else if(manual)Notify("The loader is up to date.");}
+  catch(Exception e){Updates.Log("Update check: "+e.Message);if(manual&&!IsDisposed)Notify("Could not check for updates. Please try again later.");}
+  finally{checkingUpdates=false;if(!IsDisposed){updateLink.Enabled=true;UpdateStatus();}}
+ }
+ async void ApplyUpdate(){
+  if(applyingUpdate||pendingUpdate==null||busy||checkingWorker||Sessions.GameRunning())return;
+  applyingUpdate=true;busy=true;UpdateStatus();status.Text="Installing loader update…";
+  try{await Updates.BeginInstall(pendingUpdate,settings.gamePath);Close();}
+  catch(Exception e){Updates.Log("Update installation: "+e.Message);pendingUpdate=null;Notify("Update deferred. Your current loader is unchanged.");}
+  finally{busy=false;applyingUpdate=false;if(!IsDisposed)UpdateStatus();}
+ }
+ async void RefreshWorker(){
+  if(checkingWorker||workerCurrent||busy||Sessions.GameRunning())return;checkingWorker=true;busy=true;UpdateStatus();
+  try{string game=settings.gamePath;await Task.Run(()=>{if(Startup.Installed(game)){string worker=Path.Combine(Startup.Folder(game),"AtelierModLoader.exe");if(!File.Exists(worker)||Storage.Hash(worker)!=Storage.Hash(AppPaths.Executable))Startup.Install(game);}});workerCurrent=true;}
+  catch(Exception e){Updates.Log("Installed loader refresh: "+e.Message);workerCurrent=true;}
+  finally{checkingWorker=false;busy=false;if(!IsDisposed)UpdateStatus();}
+ }
  async void ChangeStartup(bool value){
   if(busy)return;if(String.IsNullOrEmpty(settings.gamePath)){ChooseGame();if(String.IsNullOrEmpty(settings.gamePath))return;}
   busy=true;UpdateStatus();status.Text=value?"Installing loader…":"Uninstalling loader…";
@@ -124,18 +152,31 @@ public class MainForm : Form {
   bool running=Sessions.GameRunning(),installed=Startup.Installed(settings.gamePath);Mod mod=Selected;
   enable.Enabled=!busy&&mod!=null&&!mod.enabled;disable.Enabled=!busy&&mod!=null&&mod.enabled;
   install.Enabled=!busy&&!running;uninstall.Enabled=!busy&&!running&&installed;list.Enabled=!busy;gamePath.Enabled=!busy;theme.Enabled=!busy;
-  gamePath.Text=String.IsNullOrEmpty(settings.gamePath)?"Choose your Resleriana game folder…":settings.gamePath;tips.SetToolTip(gamePath,gamePath.Text);
+  string pathText=String.IsNullOrEmpty(settings.gamePath)?"Choose your Resleriana game folder…":settings.gamePath;if(gamePath.Text!=pathText){gamePath.Text=pathText;tips.SetToolTip(gamePath,pathText);}
   int enabled=list.Items.Cast<Mod>().Count(m=>m.enabled);count.Text="Your mods"+(list.Items.Count==0?"":"  ·  "+enabled+" enabled");
   if(busy)return;if(DateTime.UtcNow<noticeUntil)status.Text=notice;else status.Text=installed?(running?"Loader active. Changes apply on your next launch.":"Loader installed. Launch your game normally."):"Install the loader once, then launch your game as usual.";
+  if(!workerCurrent&&!running&&!checkingWorker){RefreshWorker();return;}
+  if(pendingUpdate!=null&&!running&&!checkingWorker&&!applyingUpdate)ApplyUpdate();
+  else if(DateTime.UtcNow>=nextUpdateCheck&&!checkingUpdates&&!applyingUpdate)CheckUpdates(false);
  }
 }
 public static class Program {
+ public static string UpdateConfirmation;
  [STAThread]public static int Main(string[] args){
-  if(args.Length==0)return UiHost.Run();Directory.CreateDirectory(Storage.Root);
+  if(Environment.GetEnvironmentVariable("ATELIER_LOADER_UPDATE_FIXTURE")=="1"&&Environment.GetEnvironmentVariable("ATELIER_LOADER_TEST_ROOT") is string testRoot)Storage.Root=Path.GetFullPath(testRoot);
+  Directory.CreateDirectory(Storage.Root);
+  if(args.Length==2&&(args[0]=="--install-loader"||args[0]=="--uninstall-loader")){
+   try{Storage.UnpackRuntime();if(args[0]=="--install-loader")Startup.Install(args[1]);else Startup.Uninstall(args[1]);return 0;}catch(Exception error){Updates.Log(error.Message);return 1;}
+  }
+  if(args.Length==6&&args[0]=="--apply-update")return Updates.Apply(args);
+  if(args.Length==2&&args[0]=="--update-confirm"){
+   if(Environment.GetEnvironmentVariable("ATELIER_LOADER_UPDATE_FIXTURE")=="1"){Updates.Confirm(args[1]);return 0;}
+   UpdateConfirmation=args[1];
+  }
   if(args.Length==3&&args[0]=="--startup")return Startup.Run(Int32.Parse(args[1]),args[2]);
   if(args.Length>0&&args[0]=="--self-test")return SelfTest.Run(args);
   if(args.Length>1&&args[0]=="--session")return Sessions.Run(args[1],args.Skip(2).ToArray());
-  try{using(var lease=new MutexLease("Local\\AtelierModLoader-GUI")){Application.EnableVisualStyles();Application.SetCompatibleTextRenderingDefault(false);Storage.UnpackRuntime();Application.Run(new MainForm());}return 0;}
+  try{using(var lease=new MutexLease("Local\\AtelierModLoader-GUI")){Application.SetHighDpiMode(HighDpiMode.PerMonitorV2);Application.EnableVisualStyles();Application.SetCompatibleTextRenderingDefault(false);Storage.UnpackRuntime();Application.Run(new MainForm());}return 0;}
   catch(Exception e){MessageBox.Show(e.Message,"Atelier Mod Loader");return 1;}
  }
 }

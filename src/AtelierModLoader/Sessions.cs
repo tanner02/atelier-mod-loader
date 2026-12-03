@@ -4,6 +4,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Threading;
+using System.Threading.Tasks;
 namespace AtelierModLoader {
 public static class Sessions {
  public static string Marker(string game) { return Path.Combine(game, ".atelier-loader-session.json"); }
@@ -94,9 +95,9 @@ public static class Sessions {
  public static void ValidateRuntime(string game, List<Mod> mods) {
   if (!mods.Any(m => m.characterMenu)) return;
   if (mods.Count(m => m.characterMenu) != 1) throw new IOException("Enable only one Character Menu version.");
-  var build = Storage.Read<Dictionary<string, object>>(Path.Combine(Storage.Runtime, "build.json"));
-  if (Storage.Hash(Path.Combine(game, "GameAssembly.dll")) != (string)build["native_sha256"] ||
-   Storage.Hash(Storage.Safe(game, (string)build["metadata_path"])) != (string)build["metadata_sha256"])
+  var build = Storage.Read<CharacterBuild>(Path.Combine(Storage.Runtime, "build.json"));
+  if (Storage.Hash(Path.Combine(game, "GameAssembly.dll")) != build.native_sha256 ||
+   Storage.Hash(Storage.Safe(game, build.metadata_path)) != build.metadata_sha256)
    throw new IOException("Character Menu requires the supported original PC build.");
  }
  public static int Run(string game, string[] ids, int startupPid = 0, string handshake = null) {
@@ -121,7 +122,8 @@ public static class Sessions {
     Mod native = mods.FirstOrDefault(m => m.characterMenu);
     ValidateRuntime(game, mods);
     var plan = Plan(game, mods);
-    Process runtime = null;
+    Task runtime = null;
+    using var cancellation = new CancellationTokenSource();
     try {
      Apply(plan, log);
      if (startupPid != 0) { Startup.Signal(handshake + "-ready"); released = true; log("Normal launch: enabled assets ready."); }
@@ -136,16 +138,13 @@ public static class Sessions {
      bool seenGame = false, attached = false;
      while (true) {
       var processes = Process.GetProcessesByName("AtelierReslerianaRW");
-      bool running;
-      try { running = processes.Any(p => (startupPid == 0 || p.Id == startupPid) && Matches(p, game)); } finally { foreach (var p in processes) p.Dispose(); }
+      bool running;int activePid=0;
+      try {var active=processes.FirstOrDefault(p => (startupPid == 0 || p.Id == startupPid) && Matches(p, game));running=active!=null;if(running)activePid=active.Id;} finally { foreach (var p in processes) p.Dispose(); }
       if (running) seenGame = true;
       if (native != null && running && !attached) {
-       var info = new ProcessStartInfo("powershell.exe", "-NoProfile -ExecutionPolicy Bypass -File " + Quote(Path.Combine(Storage.Runtime, "Run-Mod.ps1")) + " -AttachOnly -GamePath " + Quote(game));
-       info.UseShellExecute = false; info.CreateNoWindow = true; info.RedirectStandardOutput = true; info.RedirectStandardError = true;
-       runtime = new Process { StartInfo = info };
-       runtime.OutputDataReceived += (s, e) => { if (e.Data != null) log(e.Data); };
-       runtime.ErrorDataReceived += (s, e) => { if (e.Data != null) log(e.Data); };
-       runtime.Start(); runtime.BeginOutputReadLine(); runtime.BeginErrorReadLine(); attached = true;
+       int pid=activePid;
+       runtime = Task.Run(() => CharacterActivation.Run(pid,game,log,cancellation.Token)); attached = true;
+       _=runtime.ContinueWith(t=>log("Character Menu activation failed: "+t.Exception.GetBaseException().Message),TaskContinuationOptions.OnlyOnFaulted);
       }
       if (!running && seenGame) { Thread.Sleep(1500); if (startupPid != 0 || !GameRunning()) break; }
       if (!seenGame && DateTime.UtcNow > deadline) throw new IOException("Game did not start within 90 seconds.");
@@ -154,9 +153,10 @@ public static class Sessions {
     } finally {
      try {
       if (runtime != null) {
-       try { if (!runtime.HasExited) runtime.Kill(); runtime.WaitForExit(); }
-       catch (InvalidOperationException) { }
-       finally { runtime.Dispose(); }
+       cancellation.Cancel();
+       try { runtime.GetAwaiter().GetResult(); }
+       catch (OperationCanceledException) { }
+       catch (Exception error) { log("Character Menu: " + error.Message); }
       }
      } finally {
       // Wait even after errors so asset recovery cannot race the running game.

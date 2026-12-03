@@ -18,11 +18,15 @@ ZIPs are extracted once during import. Each launch uses the extracted files. Dar
 
 ## Removing or updating
 
-**Uninstall loader** removes automatic startup and keeps your imported mods. To update, open the new EXE and select **Install loader** again.
+**Uninstall loader** removes automatic startup and keeps your imported mods.
+
+Updates are checked automatically when you open the app and every six hours while it stays open. New builds download in the background, verify their checksum, and install themselves when the game is closed and the loader is idle. The app replaces its EXE, reopens, and refreshes the installed loader copy. You can also use **Check updates**.
+
+If you are upgrading from a build without in-app updates, download the new EXE once and select **Install loader**.
 
 ## Things to know
 
-- Requires Windows 10/11 x64, .NET Framework 4.8, and Windows PowerShell 5.1.
+- Requires Windows 10/11 x64. .NET is bundled in the EXE; no separate .NET or PowerShell installation is needed. Activation and updates run without terminal windows.
 - Original assets are backed up temporarily and restored after the game exits. The original game EXE and GameAssembly.dll are not changed on disk.
 - After a power loss or interrupted session, reopen the loader with the game closed so it can recover the original files.
 - Only supported PC asset ZIPs and the compatible Character Menu package work. PS5 packages and unrelated mod-loader formats are unsupported.

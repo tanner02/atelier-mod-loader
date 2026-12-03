@@ -53,16 +53,4 @@ public class ModList:ListBox {
  }
  protected override void WndProc(ref Message m){base.WndProc(ref m);if(m.Msg==0xF&&Items.Count==0){using(var graphics=Graphics.FromHwnd(Handle))TextRenderer.DrawText(graphics,"Your next adventure starts here.\n\nDrop a mod ZIP into this window.",Font,ClientRectangle,Palette.Muted,TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter);}}
 }
-public static class UiHost {
- // Read Framework DPI configuration in a fresh domain, before Forms caches it.
- // This keeps the distributable as a single EXE without a configuration sidecar.
- public static int Run(){
-  string folder=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"AtelierModLoader","Interface");Directory.CreateDirectory(folder);
-  string config=Path.Combine(folder,"Dpi.config");
-  using(var stream=Assembly.GetExecutingAssembly().GetManifestResourceStream("interface/config"))using(var reader=new StreamReader(stream)){string content=reader.ReadToEnd();if(!File.Exists(config)||File.ReadAllText(config)!=content)File.WriteAllText(config,content);}
-  var setup=new AppDomainSetup{ApplicationBase=Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location),ConfigurationFile=config};
-  AppDomain domain=AppDomain.CreateDomain("Atelier.Interface",null,setup);
-  try{return domain.ExecuteAssembly(Assembly.GetExecutingAssembly().Location,new[]{"--gui"});}finally{AppDomain.Unload(domain);}
- }
-}
 }

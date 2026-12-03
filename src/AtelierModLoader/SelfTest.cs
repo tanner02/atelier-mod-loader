@@ -28,6 +28,7 @@ public static class SelfTest {
    using (var w = new StreamWriter(z.CreateEntry("wrapper/files/" + path).Open())) w.Write("modded");
   }
   try {
+   Updates.SelfTest(root);
    Mod imported = Storage.Import(zip); Check(File.ReadAllText(target) == "original", "import leaves game untouched");
    Reject(() => Storage.Import(zip), "duplicate package rejected");
    File.Move(zip,zip+".offline"); // Subsequent launches must use the extracted library, never the source ZIP.
@@ -116,11 +117,31 @@ public static class SelfTest {
    }
    using (var lease = Sessions.Acquire(game)) { }
    using (var lease = Sessions.Acquire(game)) { }
-   File.WriteAllText(Path.Combine(root, "PASS.txt"), "PASS import, duplicate, apply/restore, interrupted stages, conflicts, external edit preservation, partial rollback, unsafe ZIP paths, native normal-launch bootstrap, VERSION forwarding, automatic restoration, selection sync, GUI bypass, proxy conflicts/uninstall, mutex reacquisition.");
-   File.WriteAllText(Path.Combine(Path.GetDirectoryName(System.Reflection.Assembly.GetExecutingAssembly().Location), "self-test-result.txt"), File.ReadAllText(Path.Combine(root, "PASS.txt")) + "\r\nFixture: " + root);
+   if(arguments.Length>4){
+    Startup.Install(game);
+    File.Copy(arguments[4],Path.Combine(Startup.Folder(game),"AtelierModLoader.exe"),true);
+    string updateFolder=Path.Combine(root,"Update lifecycle");Directory.CreateDirectory(updateFolder);
+    string updateTarget=Path.Combine(updateFolder,"AtelierModLoader.exe");File.Copy(arguments[4],updateTarget);
+    string updateHash=Storage.Hash(AppPaths.Executable);
+    var launch=new ProcessStartInfo(updateTarget){UseShellExecute=false,CreateNoWindow=true};launch.ArgumentList.Add(AppPaths.Executable);launch.ArgumentList.Add(updateHash);launch.ArgumentList.Add(game);launch.Environment["ATELIER_LOADER_TEST_ROOT"]=root;
+    using(var parent=Process.Start(launch)){Check(parent.WaitForExit(60000)&&parent.ExitCode==0,"update parent handshake");}
+    DateTime deadline=DateTime.UtcNow.AddSeconds(60);
+    while(DateTime.UtcNow<deadline&&(!File.Exists(updateTarget)||Storage.Hash(updateTarget)!=updateHash||File.Exists(updateTarget+".update-backup")))Thread.Sleep(200);
+    Check(Storage.Hash(updateTarget)==updateHash&&!File.Exists(updateTarget+".update-backup"),"hidden updater replaces EXE, launches new app, confirms health, and clears backup");
+    Check(Storage.Hash(Path.Combine(Startup.Folder(game),"AtelierModLoader.exe"))==updateHash,"hidden updater refreshes installed game-folder worker without a GUI");
+    Startup.Uninstall(game);
+   }
+   string runtimePath=System.Runtime.InteropServices.RuntimeInformation.FrameworkDescription+"; "+String.Join("; ",Process.GetCurrentProcess().Modules.Cast<ProcessModule>().Where(m=>m.ModuleName.Contains("coreclr",StringComparison.OrdinalIgnoreCase)||m.ModuleName.Contains("hostpolicy",StringComparison.OrdinalIgnoreCase)).Select(m=>m.FileName));
+   string checkedPaths="import, duplicate, apply/restore, interrupted stages, conflicts, external edit preservation, partial rollback, unsafe ZIP paths, mutex reacquisition, update checksum rejection, replacement/backup/rollback, downgrade/host checks";
+   if(arguments.Length>1)checkedPaths+=", compatible Character Menu import";
+   if(arguments.Length>2)checkedPaths+=", game process lifecycle";
+   if(arguments.Length>3)checkedPaths+=", native normal-launch bootstrap, VERSION forwarding, selection sync, GUI bypass, proxy conflicts/uninstall";
+   if(arguments.Length>4)checkedPaths+=", hidden updater process lifecycle";
+   File.WriteAllText(Path.Combine(root, "PASS.txt"),"PASS "+checkedPaths+".\r\nLoaded runtime: "+runtimePath);
+   File.WriteAllText(Path.Combine(Path.GetDirectoryName(AppPaths.Executable), "self-test-result.txt"), File.ReadAllText(Path.Combine(root, "PASS.txt")) + "\r\nFixture: " + root);
    return 0;
   } catch (Exception e) {
-   File.WriteAllText(Path.Combine(Path.GetDirectoryName(System.Reflection.Assembly.GetExecutingAssembly().Location), "self-test-result.txt"), e.ToString() + "\r\nFixture: " + root); return 1;
+   File.WriteAllText(Path.Combine(Path.GetDirectoryName(AppPaths.Executable), "self-test-result.txt"), e.ToString() + "\r\nFixture: " + root); return 1;
   }
  }
 }
