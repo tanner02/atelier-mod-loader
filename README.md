@@ -18,6 +18,8 @@ Dungeon smashes use the selected character's own equipment where supported, incl
 
 ZIPs are extracted once during import. Each launch uses the extracted files. Dark mode is the default; light mode is also available.
 
+Nexus Mods pages: [Atelier Mod Loader](https://www.nexusmods.com/atelierreslerianatheredalchemistthewhiteguardian/mods/6) · [Character Menu](https://www.nexusmods.com/atelierreslerianatheredalchemistthewhiteguardian/mods/5).
+
 ## Removing or updating
 
 **Uninstall loader** removes automatic startup and keeps your imported mods.
