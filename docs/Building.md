@@ -18,6 +18,10 @@ The native game fixture covers case-insensitive paths, directory-handle-relative
 
 `tests/native-selector/test_pages.py` uses Python with Unicorn to exercise the actual packed character-name traversal and menu navigation. Run it at base zero and with `0x140000000` as an argument. Each run checks 2,066 selector cases and all displayed page strings, including Mu Seqstanse and subsequent characters.
 
+`tests/native-selector/test_weapons.py` exercises the shipped weapon helpers, including the field/battle scope, visibility timing, equipment fallback, standing grips, and Windows calling convention. Run without arguments for this source tree, or pass a source directory followed by `0x140000000` to test relocation. Lara's fixture deliberately has an empty main-weapon list: her umbrella is a skill prop, so the grip helper must find it in the loaded weapon dictionary.
+
+The weapon hooks leave Rias, Slade, and battle actors on the original path. Guest smash props remain visible until the swing timer expires. Corneria borrows Rias's base rod; Lara loads her umbrella; Wilbell's broom attaches to the standard weapon hand. Standing grip corrections use the prefab hand offset for Klaudia, Lara, Wilbell, and Corneria. Native code and relocation metadata are embedded in `support/runtime/selector.bin` and `layout.json`; the framed grip helper includes Windows unwind metadata.
+
 The source includes the prebuilt x64 startup proxy at `src/AtelierModLoader/native/version.dll`. To rebuild it, run `native/Build.py` with Windows Python and WSL containing `clang`, `lld-link`, and `llvm-dlltool-21`. Then run `Build.ps1` again. The native build also creates a small game fixture used for startup testing.
 
 The existing import/recovery checks can be run with:
