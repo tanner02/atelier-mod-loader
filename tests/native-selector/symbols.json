@@ -1,0 +1,6 @@
+{
+  "il2cpp_array_new_specific": 2755120,
+  "il2cpp_gc_wbarrier_set_field": 2760176,
+  "il2cpp_object_new": 2762000,
+  "il2cpp_string_new": 2762304
+}

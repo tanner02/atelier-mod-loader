@@ -141,9 +141,10 @@ public static class Storage {
     if (legacy.Length == 1) {
      string support = Path.GetDirectoryName(legacy[0]);
      string buildPath = Path.Combine(support, "build.json");
-     // The previous package uses the same asset manifest; its only runtime
-     // difference is the old MY display label. Runtime code comes from this app.
-     if (!File.Exists(buildPath) || (Hash(buildPath) != Hash(Path.Combine(Runtime, "build.json")) && Hash(buildPath) != "8e0484a11452ccbd52bc80d4ff0158478a5c92d68f07651c8ea54e1eb134c53a"))
+     // Prior label-only revisions use the same verified asset manifest.
+     // Runtime code always comes from this app, never from an imported ZIP.
+     string packageBuildHash=File.Exists(buildPath)?Hash(buildPath):null;
+     if(packageBuildHash==null||!new[]{Hash(Path.Combine(Runtime,"build.json")),"8e0484a11452ccbd52bc80d4ff0158478a5c92d68f07651c8ea54e1eb134c53a","293e531a0aed76540a184c1eca4e6189241d26f4e3ba529095d0f7cb7c23611c"}.Contains(packageBuildHash))
       throw new IOException("Unsupported Character Menu version. Use the compatible release listed in README.");
      if (Hash(legacy[0]) != Hash(Path.Combine(Runtime, "payload-manifest.json"))) throw new IOException("Unsupported Character Menu manifest.");
      mod = new Mod { name = "Resleriana Character Menu", version = "1.0", characterMenu = true, files = Read<List<ModFile>>(legacy[0]) };

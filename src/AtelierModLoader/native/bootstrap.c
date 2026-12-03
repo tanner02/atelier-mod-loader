@@ -1,6 +1,7 @@
 // x64 VERSION proxy: only a one-shot entry-point redirect is installed in DllMain.
 // All process creation, waiting, and managed work happen after DLL initialization.
 #include "winmini.h"
+#include "redirection.h"
 void *memcpy(void *target, const void *source, SIZE_T length) {
  volatile BYTE *to=(volatile BYTE*)target; const volatile BYTE *from=(const volatile BYTE*)source;
  for(SIZE_T i=0;i<length;i++) to[i]=from[i]; return target;
@@ -16,7 +17,7 @@ static void number(WCHAR *s, DWORD value) {
  unsigned int at=len(s); while(i) s[at++]=b[--i]; s[at]=0;
 }
 static void failure(void) {
- MessageBoxW(0,L"Mod startup failed. The game was stopped before loading assets. Open Atelier Mod Loader and check its log or recover original files.",L"Atelier Mod Loader",0x10);
+ MessageBoxW(0,L"Mod redirection could not start. Original assets were not replaced by mod files. Open Atelier Mod Loader and check View log.",L"Atelier Mod Loader",0x10);
  ExitProcess(1);
 }
 static void startup(void) {
@@ -41,6 +42,7 @@ static void entry_wrapper(void) {
  for(unsigned int i=0;i<14;i++) entry[i]=saved[i];
  FlushInstructionCache(GetCurrentProcess(),entry,14); VirtualProtect(entry,14,old,&old);
  startup();
+ if(!initialize_redirection(folder))failure();
  ((void (*)(void))entry)();
 }
 void *resolve_version(unsigned int index);

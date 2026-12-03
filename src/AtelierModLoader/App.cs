@@ -118,6 +118,7 @@ public class MainForm : Form {
  }
  void RemoveSelected(){
   if(busy||Selected==null)return;var mod=Selected;
+  if(Sessions.GameRunning()){Notify("Close the game before removing files from the mod library.");return;}
   if(MessageBox.Show(this,"Remove "+mod.name+" from the library?","Remove mod",MessageBoxButtons.OKCancel)!=DialogResult.OK)return;
   try{Directory.Delete(Storage.ModFolder(mod),true);Startup.Sync(settings.gamePath);RefreshMods(null);}catch(Exception e){Error(e);}
  }

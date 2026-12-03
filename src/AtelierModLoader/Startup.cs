@@ -5,7 +5,7 @@ using System.Diagnostics;
 using System.Reflection;
 using System.Runtime.InteropServices;
 namespace AtelierModLoader {
-public class StartupConfig { public string libraryRoot, proxyHash; public string[] mods; }
+public class StartupConfig { public string libraryRoot, proxyHash, minhookHash; public bool redirect=true; public string[] mods; }
 public static class Startup {
  public static string Folder(string game) { return Storage.Safe(game, ".atelier-loader"); }
  public static string Settings(string game) { return Path.Combine(Folder(game), "startup.json"); }
@@ -14,6 +14,7 @@ public static class Startup {
   using (var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("bootstrap/version.dll"))
   using (var output = new MemoryStream()) { stream.CopyTo(output); return output.ToArray(); }
  }
+ static byte[] HookLibrary(){using(var stream=Assembly.GetExecutingAssembly().GetManifestResourceStream("bootstrap/minhook.dll"))using(var output=new MemoryStream()){stream.CopyTo(output);return output.ToArray();}}
  public static void Install(string game) {
   Sessions.ValidateGame(game);
   if (Sessions.GameRunning()) throw new IOException("Close the game before changing automatic startup.");
@@ -28,6 +29,8 @@ public static class Startup {
    } else if (Directory.Exists(Folder(game)) && !Installed(game))
     throw new IOException("The .atelier-loader folder already exists without an installation receipt. Review it before installing.");
    Directory.CreateDirectory(Folder(game));
+   string hook=Path.Combine(Folder(game),"minhook.x64.dll");
+   if(File.Exists(hook)&&(!Installed(game)||Storage.Read<StartupConfig>(Settings(game)).minhookHash!=Storage.Hash(hook)))throw new IOException("The private hook library changed outside the loader and was preserved.");
    string worker = Path.Combine(Folder(game), "AtelierModLoader.exe");
    string source = AppPaths.Executable;
    if (!Path.GetFullPath(source).Equals(Path.GetFullPath(worker), StringComparison.OrdinalIgnoreCase)) {
@@ -35,7 +38,9 @@ public static class Startup {
     if (File.Exists(worker)) File.Replace(worker + ".writing", worker, null); else File.Move(worker + ".writing", worker);
    }
    File.WriteAllBytes(dll + ".atelier-loader-writing", Proxy());
-   var config = new StartupConfig { libraryRoot = Storage.Root, mods = mods.Select(m => m.id).ToArray(), proxyHash = Storage.Hash(dll + ".atelier-loader-writing") };
+   File.WriteAllBytes(hook+".writing",HookLibrary());
+   if(File.Exists(hook))File.Replace(hook+".writing",hook,null);else File.Move(hook+".writing",hook);
+   var config = new StartupConfig { libraryRoot = Storage.Root, mods = mods.Select(m => m.id).ToArray(), proxyHash = Storage.Hash(dll + ".atelier-loader-writing"),minhookHash=Storage.Hash(hook),redirect=true };
    // Receipt and independent worker are ready before the proxy becomes visible.
    Storage.Save(Settings(game), config);
    if (File.Exists(dll)) File.Replace(dll + ".atelier-loader-writing", dll, null); else File.Move(dll + ".atelier-loader-writing", dll);
@@ -57,10 +62,14 @@ public static class Startup {
    var config = Storage.Read<StartupConfig>(Settings(game));
    string dll = Storage.Safe(game, "version.dll");
    if (File.Exists(dll) && Storage.Hash(dll) != config.proxyHash) throw new IOException("version.dll changed outside the loader. It was preserved.");
+   string hook=Path.Combine(Folder(game),"minhook.x64.dll");
+   if(File.Exists(hook)&&Storage.Hash(hook)!=config.minhookHash)throw new IOException("The private hook library changed outside the loader and was preserved.");
+   if(File.Exists(hook))File.Delete(hook);
    if (File.Exists(dll)) File.Delete(dll);
    File.Delete(Settings(game));
    string worker = Path.Combine(Folder(game), "AtelierModLoader.exe");
    if (!Path.GetFullPath(worker).Equals(Path.GetFullPath(AppPaths.Executable), StringComparison.OrdinalIgnoreCase) && File.Exists(worker)) File.Delete(worker);
+   foreach(string generated in Directory.EnumerateFiles(Folder(game),"redirect-*"))if(System.Text.RegularExpressions.Regex.IsMatch(Path.GetFileName(generated),@"^redirect-\d+\.(bin|log)(\.writing)?$"))File.Delete(generated);
    if (!Directory.EnumerateFileSystemEntries(Folder(game)).Any()) Directory.Delete(Folder(game));
   }
  }
@@ -77,7 +86,8 @@ public static class Startup {
   try {
    var config = Storage.Read<StartupConfig>(Settings(game));
    Storage.Root = config.libraryRoot; Directory.CreateDirectory(Storage.Root); Storage.UnpackRuntime();
-   return Sessions.Run(game, config.mods, pid, handshake);
+   if(config.redirect&&Storage.Hash(Path.Combine(Folder(game),"minhook.x64.dll"))!=config.minhookHash)throw new IOException("Private redirection library checksum mismatch. Reinstall the loader with the game closed.");
+   return Sessions.Run(game, config.mods, pid, handshake,config.redirect);
   } catch (Exception error) {
    try { File.AppendAllText(Path.Combine(Storage.Root, "session.log"), "Startup failed: " + error.Message + Environment.NewLine); } catch { }
    try { Signal(handshake + "-failed"); } catch { }

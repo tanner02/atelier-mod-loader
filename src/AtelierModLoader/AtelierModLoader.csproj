@@ -27,6 +27,7 @@
     <EmbeddedResource Include="support/runtime/layout.json" LogicalName="support/runtime/layout.json" />
     <EmbeddedResource Include="support/runtime/selector.bin" LogicalName="support/runtime/selector.bin" />
     <EmbeddedResource Include="native/version.dll" LogicalName="bootstrap/version.dll" />
+    <EmbeddedResource Include="native/minhook.x64.dll" LogicalName="bootstrap/minhook.dll" />
     <EmbeddedResource Include="ThirdPartyNotices.txt" LogicalName="licenses/ThirdPartyNotices.txt" />
   </ItemGroup>
 </Project>

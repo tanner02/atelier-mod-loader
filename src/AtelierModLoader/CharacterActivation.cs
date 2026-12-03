@@ -23,8 +23,8 @@ public static class CharacterActivation {
   foreach(var file in build.runtime_files.Where(f=>f.path.EndsWith(".bin")||f.path.EndsWith(".json")))
    if(Storage.Hash(Storage.Safe(Storage.Runtime,file.path))!=file.sha256)throw new IOException("Runtime payload checksum mismatch.");
   var layout=Storage.Read<CharacterLayout>(Path.Combine(Storage.Runtime,"runtime/layout.json"));
-  DateTime until=DateTime.UtcNow.AddMinutes(10);log("Waiting for free roam to enable Character Menu.");
-  while(DateTime.UtcNow<until) {
+  log("Waiting for free roam to enable Character Menu.");
+  while(!cancel.IsCancellationRequested) {
    cancel.ThrowIfCancellationRequested();
    if(!Sessions.Alive(pid))return;
    long address=0;
@@ -41,7 +41,7 @@ public static class CharacterActivation {
    }
    if(cancel.WaitHandle.WaitOne(500))cancel.ThrowIfCancellationRequested();
   }
-  throw new TimeoutException("Timed out waiting for free roam.");
+  cancel.ThrowIfCancellationRequested();
  }
 }
 }

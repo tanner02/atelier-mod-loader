@@ -10,6 +10,14 @@ The result is `outputs/Atelier-Mod-Loader/AtelierModLoader.exe`, a self-containe
 
 Character Menu activation runs as compiled C# inside the hidden session worker. Updates come from this repository's releases, verify the asset's SHA-256, wait for a safe idle state, and replace the app using a hidden helper. The helper keeps a backup until the updated app confirms it opened successfully. Same-version asset replacements are supported, and older assets cannot downgrade newer local builds.
 
+Normal game launches use a read-only overlay. The worker validates enabled mods and writes a per-process path map; the startup proxy installs native hooks before the game entry point. Exact mapped file opens and metadata queries resolve to extracted library files, including asynchronous and memory-mapped reads. Unmapped paths use the original filesystem. This does not merge directory listings or conflicting bundles. The older swap/recovery routines remain for legacy recovery and isolated compatibility fixtures.
+
+Native hooks use the bundled MinHook 1.3.4 x64 release from [TsudaKageyu/minhook](https://github.com/TsudaKageyu/minhook/releases/tag/v1.3.4). The DLL is embedded in the EXE, installed privately beside the worker, and covered by the included notices. Rebuilding the startup proxy still uses WSL clang/lld; the MinHook dependency is already supplied.
+
+The native game fixture covers case-insensitive paths, directory-handle-relative opens, file sizes, asynchronous reads, memory mapping, and mod-only files absent from the game directory. The host checks originals while the fixture is running and verifies that redirected sessions create no swap journal.
+
+`tests/native-selector/test_pages.py` uses Python with Unicorn to exercise the actual packed character-name traversal and menu navigation. Run it at base zero and with `0x140000000` as an argument. Each run checks 2,066 selector cases and all displayed page strings, including Mu Seqstanse and subsequent characters.
+
 The source includes the prebuilt x64 startup proxy at `src/AtelierModLoader/native/version.dll`. To rebuild it, run `native/Build.py` with Windows Python and WSL containing `clang`, `lld-link`, and `llvm-dlltool-21`. Then run `Build.ps1` again. The native build also creates a small game fixture used for startup testing.
 
 The existing import/recovery checks can be run with:

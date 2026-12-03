@@ -86,16 +86,25 @@ public static class SelfTest {
     string proxy = Path.Combine(game, "version.dll");
     File.WriteAllText(proxy, "another loader");
     Reject(() => Startup.Install(game), "existing proxy preserved"); Check(File.ReadAllText(proxy)=="another loader", "foreign DLL untouched"); File.Delete(proxy);
+    string overlayOnly="AtelierReslerianaRW_Data/StreamingAssets/only-in-mod.txt";
+    string overlaySource=Storage.Safe(Path.Combine(Storage.ModFolder(imported),"files"),overlayOnly);File.WriteAllText(overlaySource,"overlay-only");
+    imported.files.Add(new ModFile{path=overlayOnly,sha256=Storage.Hash(overlaySource)});Storage.Save(Path.Combine(Storage.ModFolder(imported),"installed.json"),imported);
     Startup.Install(game); Check(Startup.Installed(game), "startup installation receipt");
     Check(Storage.Hash(Path.Combine(game, "AtelierReslerianaRW.exe")) == exeHash, "game executable unchanged");
     for(int launch=0; launch<2; launch++) {
      File.Delete(Path.Combine(game,"fixture-observed.txt"));
-     using(var process=Process.Start(new ProcessStartInfo(Path.Combine(game,"AtelierReslerianaRW.exe")) {WorkingDirectory=game,UseShellExecute=false})) {
+     var startGame=new ProcessStartInfo(Path.Combine(game,"AtelierReslerianaRW.exe")){WorkingDirectory=game,UseShellExecute=false};if(launch==0)startGame.Environment["ATELIER_REDIRECT_EXPECT_EXTRA"]="1";
+     using(var process=Process.Start(startGame)) {
+      DateTime observed=DateTime.UtcNow.AddSeconds(15);while(!File.Exists(Path.Combine(game,"fixture-observed.txt"))&&!process.HasExited&&DateTime.UtcNow<observed)Thread.Sleep(50);
+      Check(!process.HasExited&&Storage.Hash(target)==original,"original asset unchanged while redirected game is actively reading");
+      Check(!File.Exists(Storage.Safe(game,overlayOnly)),"mod-only file stays absent from original game directory while game can read it");
+      Check(!File.Exists(Sessions.Marker(game)),"redirected session never creates a swap journal");
       Check(process.WaitForExit(30000), "native normal launch finishes");
       Check(process.ExitCode==0, "native entry redirect and VERSION forwarding");
      }
      DateTime until=DateTime.UtcNow.AddSeconds(15);
      while(File.Exists(Sessions.Marker(game)) && DateTime.UtcNow<until) Thread.Sleep(100);
+     using(var complete=Sessions.Acquire(game,15000)){}
      Check(File.ReadAllText(Path.Combine(game,"fixture-observed.txt")) == (launch==0 ? "modded" : "original"), "normal launch enabled selection " + launch);
      Check(Storage.Hash(target)==original && !File.Exists(Sessions.Marker(game)), "normal launch restores originals " + launch);
      imported.enabled=false; Storage.Save(Path.Combine(Storage.ModFolder(imported),"installed.json"),imported); Startup.Sync(game);
@@ -108,6 +117,7 @@ public static class SelfTest {
     }
     DateTime recovered=DateTime.UtcNow.AddSeconds(15);
     while(File.Exists(Sessions.Marker(game)) && DateTime.UtcNow<recovered) Thread.Sleep(100);
+    using(var complete=Sessions.Acquire(game,15000)){}
     Check(Storage.Hash(target)==original && !File.Exists(Sessions.Marker(game)), "quick restart serialized recovery");
     Check(Sessions.Run(game,new[]{imported.id})==0, "GUI session bypasses installed proxy");
     File.WriteAllText(proxy,"external change"); Reject(()=>Startup.Uninstall(game),"changed proxy preserved on uninstall");

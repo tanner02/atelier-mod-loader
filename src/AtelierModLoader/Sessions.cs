@@ -100,7 +100,7 @@ public static class Sessions {
    Storage.Hash(Storage.Safe(game, build.metadata_path)) != build.metadata_sha256)
    throw new IOException("Character Menu requires the supported original PC build.");
  }
- public static int Run(string game, string[] ids, int startupPid = 0, string handshake = null) {
+ public static int Run(string game, string[] ids, int startupPid = 0, string handshake = null,bool redirect=false) {
   bool released = false;
   string logPath = Path.Combine(Storage.Root, "session.log");
   object gate = new object();
@@ -125,7 +125,8 @@ public static class Sessions {
     Task runtime = null;
     using var cancellation = new CancellationTokenSource();
     try {
-     Apply(plan, log);
+     if(redirect){Overlay.Write(game,startupPid,plan);log("Prepared "+plan.files.Count+" asset redirects. Original game assets remain in place.");}
+     else Apply(plan, log);
      if (startupPid != 0) { Startup.Signal(handshake + "-ready"); released = true; log("Normal launch: enabled assets ready."); }
      else {
       log("Starting game. Load your save to enable Character Menu.");
@@ -161,7 +162,7 @@ public static class Sessions {
      } finally {
       // Wait even after errors so asset recovery cannot race the running game.
       while ((startupPid == 0 || released) && (startupPid == 0 ? GameRunning() : Alive(startupPid))) Thread.Sleep(1000);
-      Restore(game, log);
+      if(redirect)Overlay.Finish(game,startupPid,plan,log);else Restore(game, log);
      }
     }
     return 0;

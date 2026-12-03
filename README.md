@@ -23,8 +23,10 @@ ZIPs are extracted once during import. Each launch uses the extracted files. Dar
 Updates are checked automatically when you open the app and every six hours while it stays open. New builds download in the background, verify their checksum, and install themselves when the game is closed and the loader is idle. The app replaces its EXE, reopens, and refreshes the installed loader copy. You can also use **Check updates**.
 
 ## Things to know
-- Original assets are backed up temporarily and restored after the game exits. The original game EXE and GameAssembly.dll are not changed on disk.
-- After a power loss or interrupted session, reopen the loader with the game closed so it can recover the original files.
+
+- Mods load through file redirection. The game reads replacements directly from the extracted mod library; original assets stay untouched, with no copying or restoration on each launch. The original game EXE and GameAssembly.dll are not changed on disk.
+- Keep the extracted library available while playing. You can delete the source ZIP after import. Disabling a mod takes effect on the next launch.
+- When upgrading from an older file-swap build, the loader can recover any unfinished old session with the game closed.
 - Only supported PC asset ZIPs and the compatible Character Menu package work. PS5 packages and unrelated mod-loader formats are unsupported.
 - An existing `version.dll` from another loader will cause a conflict. Mods replacing the same file cannot be enabled together.
 

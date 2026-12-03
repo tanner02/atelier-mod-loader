@@ -31,7 +31,7 @@ proxy_{i}:
  .seh_endproc
 '''
 (p/'exports.s').write_text(assembly)
-kernel='GetModuleHandleW GetModuleFileNameW GetSystemDirectoryW GetCurrentProcessId GetTickCount GetEnvironmentVariableW GetCurrentProcess VirtualProtect FlushInstructionCache DisableThreadLibraryCalls CreateEventW WaitForMultipleObjects CloseHandle ExitProcess LoadLibraryExW GetProcAddress CreateProcessW CreateFileW ReadFile WriteFile Sleep'.split()
+kernel='GetModuleHandleW GetModuleFileNameW GetSystemDirectoryW GetCurrentProcessId GetTickCount GetEnvironmentVariableW GetCurrentProcess VirtualProtect FlushInstructionCache DisableThreadLibraryCalls CreateEventW WaitForMultipleObjects CloseHandle ExitProcess LoadLibraryExW GetProcAddress CreateProcessW CreateFileW ReadFile WriteFile Sleep VirtualAlloc VirtualFree GetFileSizeEx GetFileAttributesExW CreateFileMappingW MapViewOfFile UnmapViewOfFile GetOverlappedResult'.split()
 for dll,functions in [('kernel32',kernel),('user32',['MessageBoxW'])]:
     (p/(dll+'.def')).write_text('LIBRARY '+dll+'.dll\nEXPORTS\n'+'\n'.join(functions)+'\n')
 path='/mnt/'+str(p)[0].lower()+str(p)[2:].replace('\\','/')
@@ -39,10 +39,10 @@ script=f'''set -eu
 cd '{path}'
 llvm-dlltool-21 -m i386:x86-64 -d kernel32.def -l kernel32.lib
 llvm-dlltool-21 -m i386:x86-64 -d user32.def -l user32.lib
-clang --target=x86_64-pc-windows-msvc -fshort-wchar -O2 -fno-stack-protector -ffreestanding -c bootstrap.c names.c exports.s
-lld-link /dll /entry:DllMain /nodefaultlib /machine:x64 /dynamicbase /nxcompat /out:version.dll /def:version.def bootstrap.o names.o exports.o kernel32.lib user32.lib
+clang --target=x86_64-pc-windows-msvc -fshort-wchar -O2 -fno-stack-protector -ffreestanding -c bootstrap.c redirection.c names.c exports.s
+lld-link /dll /entry:DllMain /nodefaultlib /machine:x64 /dynamicbase /nxcompat /out:version.dll /def:version.def bootstrap.o redirection.o names.o exports.o kernel32.lib user32.lib
 clang --target=x86_64-pc-windows-msvc -fshort-wchar -O2 -fno-stack-protector -ffreestanding -c fixture.c
-lld-link /entry:main_entry /subsystem:console /nodefaultlib /machine:x64 /dynamicbase /nxcompat /out:LoaderNativeFixture.exe fixture.o kernel32.lib version.lib
+lld-link /entry:main_entry /subsystem:windows /nodefaultlib /machine:x64 /dynamicbase /nxcompat /out:LoaderNativeFixture.exe fixture.o kernel32.lib version.lib
 '''
 subprocess.run(['wsl','-e','sh','-c',script],check=True)
 print(p/'version.dll')

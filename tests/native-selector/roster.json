@@ -1,0 +1,205 @@
+[
+  {
+    "index": 0,
+    "name": "P_BM_HEROINE",
+    "id": 6925989070529186645,
+    "label": "Rias",
+    "controller_id": "6289520135384177645"
+  },
+  {
+    "index": 1,
+    "name": "P_A17_SOPHIE",
+    "id": 1747704331216962355,
+    "label": "Sophie",
+    "controller_id": "6024029956125544074"
+  },
+  {
+    "index": 2,
+    "name": "P_A10_ROZE",
+    "id": 7640478782351486010,
+    "label": "Roze",
+    "controller_id": "9008998800775377054"
+  },
+  {
+    "index": 3,
+    "name": "P_A14_WILBELL",
+    "id": 3803810504458292047,
+    "label": "Wilbell",
+    "controller_id": "8916102375307526175"
+  },
+  {
+    "index": 4,
+    "name": "P_A12_TOTORI",
+    "id": 9033202418963920715,
+    "label": "Totori",
+    "controller_id": "4127641608094469587"
+  },
+  {
+    "index": 5,
+    "name": "P_BM_HERO",
+    "id": 2983273590568902321,
+    "label": "Slade",
+    "controller_id": "5251744553591912554"
+  },
+  {
+    "index": 6,
+    "name": "P_BLD_MCHARA_A",
+    "id": 8643265264907274754,
+    "label": "Resna",
+    "controller_id": "4684961227712366973"
+  },
+  {
+    "index": 7,
+    "name": "P_BLD_MCHARA_B",
+    "id": 4979147540429202173,
+    "label": "Valeria",
+    "controller_id": "4219940809760589685"
+  },
+  {
+    "index": 8,
+    "name": "P_A01_MARIE",
+    "id": 1543991191416950894,
+    "label": "Marie / Marlone",
+    "controller_id": "4049245672346938082"
+  },
+  {
+    "index": 9,
+    "name": "P_A16_SHALLISTERA",
+    "id": 90362210238560528,
+    "label": "Shallistera",
+    "controller_id": "4135205470629080746"
+  },
+  {
+    "index": 10,
+    "name": "P_A21_KLAUDIA",
+    "id": 5759062853790003980,
+    "label": "Klaudia",
+    "controller_id": "164854385158778109"
+  },
+  {
+    "index": 11,
+    "name": "P_BLD_VILLAIN_C",
+    "id": 3588495634505174118,
+    "label": "Lara",
+    "controller_id": "6995261366926112624"
+  },
+  {
+    "index": 12,
+    "name": "P_A01_MY",
+    "id": 9187311335257821782,
+    "label": "Mu Seqstanse",
+    "controller_id": "4433251124311110393"
+  },
+  {
+    "index": 13,
+    "name": "P_A02_ELIE",
+    "id": 7537966158249466120,
+    "label": "Elie",
+    "controller_id": "8015338382907735098"
+  },
+  {
+    "index": 14,
+    "name": "P_A04_JUDIE",
+    "id": 2697025160672431728,
+    "label": "Judith Volltone",
+    "controller_id": "8696465432356818498"
+  },
+  {
+    "index": 15,
+    "name": "P_A05_VIORATE",
+    "id": 2306031289352670161,
+    "label": "Viorate Platane",
+    "controller_id": "7042108185916761262"
+  },
+  {
+    "index": 16,
+    "name": "P_A09_VAYNE",
+    "id": 751989313865261764,
+    "label": "Vain",
+    "controller_id": "8968292345492655397"
+  },
+  {
+    "index": 17,
+    "name": "P_A13_MERURU",
+    "id": 2725876587842057319,
+    "label": "Meruru",
+    "controller_id": "4941067090150650563"
+  },
+  {
+    "index": 18,
+    "name": "P_A14_AYESHA",
+    "id": 4121532515575370296,
+    "label": "Ayesha",
+    "controller_id": "8779504877934466792"
+  },
+  {
+    "index": 19,
+    "name": "P_A15_LOGY",
+    "id": 1006275234893630447,
+    "label": "Logy",
+    "controller_id": "5995493037363119222"
+  },
+  {
+    "index": 20,
+    "name": "P_A16_SHALLOTTE",
+    "id": 322297020958821866,
+    "label": "Shallotte",
+    "controller_id": "4558657880193663588"
+  },
+  {
+    "index": 21,
+    "name": "P_A17_CORNERIA",
+    "id": 7499772286339842104,
+    "label": "Corneria",
+    "controller_id": "1069011499961203312"
+  },
+  {
+    "index": 22,
+    "name": "P_A17_PLACHTA",
+    "id": 894414068988709786,
+    "label": "Plachta",
+    "controller_id": "7144377373426731280"
+  },
+  {
+    "index": 23,
+    "name": "P_A18_FIRIS",
+    "id": 872339722236451917,
+    "label": "Firis",
+    "controller_id": "4038555170034474512"
+  },
+  {
+    "index": 24,
+    "name": "P_A21_RYZA",
+    "id": 6459971860569016995,
+    "label": "Ryza",
+    "controller_id": "5124189190813443042"
+  },
+  {
+    "index": 25,
+    "name": "P_BLD_NPC1",
+    "id": 3955217441086782382,
+    "label": "Izana",
+    "controller_id": "8882079569594652335"
+  },
+  {
+    "index": 26,
+    "name": "P_BLD_NPC10",
+    "id": 5720487083297329396,
+    "label": "Bradley",
+    "controller_id": "7573230699508542927"
+  },
+  {
+    "index": 27,
+    "name": "P_BLD_NPC4",
+    "id": 5270784299656074783,
+    "label": "Heidi",
+    "controller_id": "8376728018588203517"
+  },
+  {
+    "index": 28,
+    "name": "P_BLD_VILLAIN_A",
+    "id": 7036248754503774915,
+    "label": "Geron",
+    "controller_id": "8411199441486492599"
+  }
+]

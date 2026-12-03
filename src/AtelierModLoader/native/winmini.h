@@ -23,6 +23,12 @@ API BOOL CloseHandle(HANDLE);
 API void ExitProcess(DWORD);
 API HMODULE LoadLibraryExW(const WCHAR *, HANDLE, DWORD);
 API void *GetProcAddress(HMODULE, const char *);
+API void *VirtualAlloc(void *, SIZE_T, DWORD, DWORD);
+API BOOL VirtualFree(void *, SIZE_T, DWORD);
+API HANDLE CreateFileW(const WCHAR *,DWORD,DWORD,void *,DWORD,DWORD,HANDLE);
+API BOOL ReadFile(HANDLE,void *,DWORD,DWORD *,void *);
+API BOOL WriteFile(HANDLE,const void *,DWORD,DWORD *,void *);
+API BOOL GetFileSizeEx(HANDLE, long long *);
 API int MessageBoxW(HANDLE, const WCHAR *, const WCHAR *, unsigned int);
 typedef struct {
  DWORD cb; WCHAR *reserved, *desktop, *title;
