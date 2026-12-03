@@ -38,27 +38,11 @@ for unit in [RIAS,SOPHIE]:
 for unit in [CORNERIA,LARA,SOPHIE]:
  for same in [False,True]:
   for typ in [WEAPON,SKILL,808991765]:
-   u=fixture(unit,same);u.reg_write(UC_X86_REG_RCX,unit);u.reg_write(UC_X86_REG_RDX,typ);u.reg_write(UC_X86_REG_R8,0x555);u.reg_write(UC_X86_REG_R9,1);run(u,'object_lookup',BASE+0xcf10b0);change=unit in [CORNERIA,LARA] and same and typ==WEAPON
-   assert u.reg_read(UC_X86_REG_RCX)==(RIAS if change and unit==CORNERIA else unit);assert u.reg_read(UC_X86_REG_RDX)==(SKILL if change and unit==LARA else typ);assert u.reg_read(UC_X86_REG_R8)==(0 if change else 0x555);count+=1
+   u=fixture(unit,same);u.reg_write(UC_X86_REG_RCX,unit);u.reg_write(UC_X86_REG_RDX,typ);u.reg_write(UC_X86_REG_R8,0x555);u.reg_write(UC_X86_REG_R9,1);run(u,'object_lookup',BASE+0xcf10b0);change=unit==LARA and same and typ==WEAPON
+   assert u.reg_read(UC_X86_REG_RCX)==unit;assert u.reg_read(UC_X86_REG_RDX)==(SKILL if change and unit==LARA else typ);assert u.reg_read(UC_X86_REG_R8)==(0 if change else 0x555);count+=1
 for unit in [WILBELL,SOPHIE]:
  for same in [False,True]:
   for bone in [403,24,6]:
    u=fixture(unit,same);w(u,STACK+0x138,M+0x1000 if same else M+0x4000);u.reg_write(UC_X86_REG_R8,bone);u.reg_write(UC_X86_REG_RDX,0x555);u.reg_write(UC_X86_REG_R9,0x666);run(u,'broom_attachment',BASE+0xcf1920)
    assert u.reg_read(UC_X86_REG_R8)==(24 if unit==WILBELL and same and bone==403 else bone);assert u.reg_read(UC_X86_REG_RDX)==0x555 and u.reg_read(UC_X86_REG_R9)==0x666;count+=1
-GRIP_UNITS=[KLAUDIA,LARA,WILBELL,CORNERIA]
-for unit in GRIP_UNITS+[SOPHIE]:
- for same in [False,True]:
-  for action in [1140284739,1869551551,1182208632]:
-   for active in [0,1]:
-    u=fixture(unit,same);w(u,STACK,M);w(u,STACK+0x28,0x5678);u.reg_write(UC_X86_REG_RBX,0x9876);u.mem_write(M+0x34d8,struct.pack('<I',action));u.mem_write(M+0x367e,bytes([active]));calls=[]
-    def hook(uc,addr,size,_):
-     if addr-BASE not in [0xf8ec10,0x1483f40,0x49b97c0,0x49b9b50]:return
-     sp=uc.reg_read(UC_X86_REG_RSP);assert sp%16==8;calls.append(addr-BASE)
-     if addr-BASE==0xf8ec10:assert q(uc,sp+0x28)==0x5678
-     if addr-BASE==0x1483f40:assert uc.reg_read(UC_X86_REG_RCX)==M+0x5200
-     if addr-BASE==0x49b9b50:assert bytes(uc.mem_read(uc.reg_read(UC_X86_REG_RDX),28))==struct.pack('<7f',-.0541627407,0.,-.0139774811,.5,-.5,.5,-.5)
-     for reg in [UC_X86_REG_RCX,UC_X86_REG_RDX,UC_X86_REG_R8,UC_X86_REG_R9,UC_X86_REG_R10,UC_X86_REG_R11]:uc.reg_write(reg,0xdead)
-     uc.reg_write(UC_X86_REG_RAX,M+0x6000);ret=q(uc,sp);uc.reg_write(UC_X86_REG_RSP,sp+8);uc.reg_write(UC_X86_REG_RIP,ret)
-    u.hook_add(UC_HOOK_CODE,hook);run(u,'klaudia_grip',M);expected=unit in GRIP_UNITS and same and active and action in [1140284739,1869551551]
-    assert len(calls)==(4 if expected else 1);assert u.reg_read(UC_X86_REG_RBX)==0x9876 and u.reg_read(UC_X86_REG_RSP)==STACK+8;count+=1
-print('PASS',count,'shipped weapon payload cases at',hex(BASE))
+print('PASS',count,'shipped weapon visibility/query/attachment cases at',hex(BASE))

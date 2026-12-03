@@ -14,7 +14,7 @@ Import mod ZIPs, enable the mods you want, and launch the game normally. The loa
 
 The optional **Resleriana-PC-Character-Menu.zip** is available in the first release. It contains only mod assets and loader metadata—import it directly into this loader. After loading your save, press **R3** to choose a free-roam character.
 
-Dungeon smashes use the selected character's own equipment where supported, including Lara's umbrella and Wilbell's broom. Corneria uses the normal rod.
+Dungeon smashes use the selected character's own equipment where supported, including Lara's umbrella and Wilbell's broom. Corneria is weaponless. Plachta holds her book in her right hand, and Izana uses only her right-hand weapon.
 
 ZIPs are extracted once during import. Each launch uses the extracted files. Dark mode is the default; light mode is also available.
 
