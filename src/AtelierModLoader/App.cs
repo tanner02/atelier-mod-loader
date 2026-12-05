@@ -18,10 +18,13 @@ public class MainForm : Form {
  bool busy, dark;
  string notice = "";
  DateTime noticeUntil;
- bool checkingUpdates,applyingUpdate,checkingWorker,workerCurrent;
+ bool checkingWorker,workerCurrent;
+#if ATELIER_UPDATER
+ bool checkingUpdates,applyingUpdate;
  UpdatePackage pendingUpdate;
  readonly LinkLabel updateLink=new LinkLabel();
  DateTime nextUpdateCheck=DateTime.UtcNow.AddHours(6);
+#endif
  public MainForm() {
   settings = File.Exists(ConfigPath) ? Storage.Read<Config>(ConfigPath) : new Config(); dark = settings.darkMode;
   SuspendLayout();
@@ -70,13 +73,23 @@ public class MainForm : Form {
   footer.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));footer.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute,115));footer.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute,75));
   footer.Controls.Add(new Label{Text="Unpacked once. Ready for your next adventure.",AutoSize=true,Font=new Font("Segoe UI",8.5f),Tag="muted",Margin=Padding.Empty},0,0);
   var log=new LinkLabel{Text="View log",AutoSize=true,Anchor=AnchorStyles.Top|AnchorStyles.Right,Font=new Font("Segoe UI",8.5f),Margin=Padding.Empty};
+#if ATELIER_UPDATER
   updateLink.Text="Check updates";updateLink.AutoSize=true;updateLink.Anchor=AnchorStyles.Top|AnchorStyles.Right;updateLink.Font=new Font("Segoe UI",8.5f);updateLink.Margin=Padding.Empty;updateLink.LinkClicked+=(s,e)=>CheckUpdates(true);footer.Controls.Add(updateLink,1,0);
+#endif
   log.LinkClicked+=(s,e)=>{string path=Path.Combine(Storage.Root,"session.log");ShowText("Loader log",File.Exists(path)?File.ReadAllText(path):"No log entries yet.");};
   var information=new ContextMenuStrip();information.Items.Add("Bundled runtime licenses",null,(s,e)=>{using var stream=System.Reflection.Assembly.GetExecutingAssembly().GetManifestResourceStream("licenses/ThirdPartyNotices.txt");using var reader=new StreamReader(stream);ShowText("Bundled .NET licenses",reader.ReadToEnd());});log.ContextMenuStrip=information;
   footer.Controls.Add(log,2,0);layout.Controls.Add(footer,0,6);
   Controls.Add(layout); EnableDrop(this); ApplyTheme();
   var timer=new System.Windows.Forms.Timer{Interval=1000};timer.Tick+=(s,e)=>UpdateStatus();timer.Start();
-  FormClosed+=(s,e)=>{timer.Dispose();tips.Dispose();};Shown+=(s,e)=>{if(Program.UpdateConfirmation!=null)Updates.Confirm(Program.UpdateConfirmation);RefreshMods(null);Recover();CheckUpdates(false);};
+  FormClosed+=(s,e)=>{timer.Dispose();tips.Dispose();};Shown+=(s,e)=>{
+#if ATELIER_UPDATER
+   if(Program.UpdateConfirmation!=null)Updates.Confirm(Program.UpdateConfirmation);
+#endif
+   RefreshMods(null);Recover();
+#if ATELIER_UPDATER
+   CheckUpdates(false);
+#endif
+  };
   DpiChanged+=(s,e)=>list.RefreshDpi(e.DeviceDpiNew);
   AutoScaleDimensions=new SizeF(96,96);AutoScaleMode=AutoScaleMode.Dpi;ResumeLayout(true);
  }
@@ -123,6 +136,7 @@ public class MainForm : Form {
   try{Directory.Delete(Storage.ModFolder(mod),true);Startup.Sync(settings.gamePath);RefreshMods(null);}catch(Exception e){Error(e);}
  }
  void Recover(){if(String.IsNullOrEmpty(settings.gamePath)||Sessions.GameRunning())return;try{using(var lease=Sessions.Acquire(settings.gamePath))Sessions.Restore(settings.gamePath,s=>{});}catch(Exception e){Error(e);}}
+#if ATELIER_UPDATER
  async void CheckUpdates(bool manual){
   if(checkingUpdates||applyingUpdate)return;checkingUpdates=true;nextUpdateCheck=DateTime.UtcNow.AddHours(6);updateLink.Enabled=false;
   if(manual)Notify("Checking for loader updates…");
@@ -137,10 +151,11 @@ public class MainForm : Form {
   catch(Exception e){Updates.Log("Update installation: "+e.Message);pendingUpdate=null;Notify("Update deferred. Your current loader is unchanged.");}
   finally{busy=false;applyingUpdate=false;if(!IsDisposed)UpdateStatus();}
  }
+#endif
  async void RefreshWorker(){
   if(checkingWorker||workerCurrent||busy||Sessions.GameRunning())return;checkingWorker=true;busy=true;UpdateStatus();
   try{string game=settings.gamePath;await Task.Run(()=>{if(Startup.Installed(game)){string worker=Path.Combine(Startup.Folder(game),"AtelierModLoader.exe");if(!File.Exists(worker)||Storage.Hash(worker)!=Storage.Hash(AppPaths.Executable))Startup.Install(game);}});workerCurrent=true;}
-  catch(Exception e){Updates.Log("Installed loader refresh: "+e.Message);workerCurrent=true;}
+  catch(Exception e){Storage.Log("Installed loader refresh: "+e.Message);workerCurrent=true;}
   finally{checkingWorker=false;busy=false;if(!IsDisposed)UpdateStatus();}
  }
  async void ChangeStartup(bool value){
@@ -157,23 +172,33 @@ public class MainForm : Form {
   int enabled=list.Items.Cast<Mod>().Count(m=>m.enabled);count.Text="Your mods"+(list.Items.Count==0?"":"  ·  "+enabled+" enabled");
   if(busy)return;if(DateTime.UtcNow<noticeUntil)status.Text=notice;else status.Text=installed?(running?"Loader active. Changes apply on your next launch.":"Loader installed. Launch your game normally."):"Install the loader once, then launch your game as usual.";
   if(!workerCurrent&&!running&&!checkingWorker){RefreshWorker();return;}
+#if ATELIER_UPDATER
   if(pendingUpdate!=null&&!running&&!checkingWorker&&!applyingUpdate)ApplyUpdate();
   else if(DateTime.UtcNow>=nextUpdateCheck&&!checkingUpdates&&!applyingUpdate)CheckUpdates(false);
+#endif
  }
 }
 public static class Program {
+#if ATELIER_UPDATER
  public static string UpdateConfirmation;
+#endif
  [STAThread]public static int Main(string[] args){
+#if ATELIER_UPDATER
   if(Environment.GetEnvironmentVariable("ATELIER_LOADER_UPDATE_FIXTURE")=="1"&&Environment.GetEnvironmentVariable("ATELIER_LOADER_TEST_ROOT") is string testRoot)Storage.Root=Path.GetFullPath(testRoot);
+#endif
   Directory.CreateDirectory(Storage.Root);
   if(args.Length==2&&(args[0]=="--install-loader"||args[0]=="--uninstall-loader")){
-   try{Storage.UnpackRuntime();if(args[0]=="--install-loader")Startup.Install(args[1]);else Startup.Uninstall(args[1]);return 0;}catch(Exception error){Updates.Log(error.Message);return 1;}
+   try{Storage.UnpackRuntime();if(args[0]=="--install-loader")Startup.Install(args[1]);else Startup.Uninstall(args[1]);return 0;}catch(Exception error){Storage.Log(error.Message);return 1;}
   }
+#if ATELIER_UPDATER
   if(args.Length==6&&args[0]=="--apply-update")return Updates.Apply(args);
   if(args.Length==2&&args[0]=="--update-confirm"){
    if(Environment.GetEnvironmentVariable("ATELIER_LOADER_UPDATE_FIXTURE")=="1"){Updates.Confirm(args[1]);return 0;}
    UpdateConfirmation=args[1];
   }
+#else
+  if(args.Length>0&&(args[0]=="--apply-update"||args[0]=="--update-confirm"))return 2;
+#endif
   if(args.Length==3&&args[0]=="--startup")return Startup.Run(Int32.Parse(args[1]),args[2]);
   if(args.Length>0&&args[0]=="--self-test")return SelfTest.Run(args);
   if(args.Length>1&&args[0]=="--session")return Sessions.Run(args[1],args.Skip(2).ToArray());

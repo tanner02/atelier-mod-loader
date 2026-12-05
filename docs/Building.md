@@ -8,7 +8,15 @@ powershell -NoProfile -ExecutionPolicy Bypass -File src/AtelierModLoader/Build.p
 
 The result is `outputs/Atelier-Mod-Loader/AtelierModLoader.exe`, a self-contained Windows GUI application. .NET, Windows Desktop support, and the Character Menu activator are included in the single EXE. End users do not need an SDK, a .NET installation, or PowerShell.
 
-Character Menu activation runs as compiled C# inside the hidden session worker. Updates come from this repository's releases, verify the asset's SHA-256, wait for a safe idle state, and replace the app using a hidden helper. The helper keeps a backup until the updated app confirms it opened successfully. Same-version asset replacements are supported, and older assets cannot downgrade newer local builds.
+## Nexus edition
+
+To reproduce a submitted Nexus build, check out the **exact source commit included in the ZIP's README**, rather than a release tag. The Nexus source branch contains a tracked `.nexus-edition` marker. From that checkout, run the same Windows x64 .NET 10 SDK build command above. The marker excludes the updater source and compiles out its UI and startup paths. The executable is self-contained and does not check for or download updates. Download newer Nexus builds manually.
+
+GitHub Actions merges `main` into `nexus` without force-pushing, builds the result, and runs its self-test before publishing the branch and upload-ready ZIP. Download the `nexus-upload` artifact and extract it once; submit the ZIP inside it, not the outer Actions archive. That ZIP contains the EXE, notices, and a README with pinned source and build links. It contains no mod-package ZIP. Build timestamps mean separate builds need not have identical hashes.
+
+## Runtime and tests
+
+Character Menu activation runs as compiled C# inside the hidden session worker. In the regular GitHub edition only, updates come from this repository's releases, verify the asset's SHA-256, wait for a safe idle state, and replace the app using a hidden helper. The helper keeps a backup until the updated app confirms it opened successfully. Same-version asset replacements are supported, and older assets cannot downgrade newer local builds.
 
 Normal game launches use a read-only overlay. The worker validates enabled mods and writes a per-process path map; the startup proxy installs native hooks before the game entry point. Exact mapped file opens and metadata queries resolve to extracted library files, including asynchronous and memory-mapped reads. Unmapped paths use the original filesystem. This does not merge directory listings or conflicting bundles. The older swap/recovery routines remain for legacy recovery and isolated compatibility fixtures.
 

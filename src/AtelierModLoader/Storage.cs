@@ -34,6 +34,7 @@ public class Journal {
  public List<Entry> files = new List<Entry>();
 }
 public static class Storage {
+ public static void Log(string message){try{File.AppendAllText(Path.Combine(Root,"session.log"),DateTime.Now.ToString("HH:mm:ss ")+message+Environment.NewLine);}catch{}}
  public static string Root = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AtelierModLoader");
  public static string Library { get { return Path.Combine(Root, "Mods"); } }
  public static string Runtime { get { return Path.Combine(Root, "Runtime-v2"); } }
