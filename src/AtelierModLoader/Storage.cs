@@ -11,7 +11,7 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Text.Json;
-using System.Windows.Forms;
+
 namespace AtelierModLoader {
 public class ModFile { public string path; public string sha256; public string original_sha256; public string source; public Dictionary<string,string> when; public string builtin_id; }
 public class Mod {
@@ -94,7 +94,13 @@ public static class Storage {
  }
  public static void UnpackRuntime() {
   var assembly = Assembly.GetExecutingAssembly();
-  UnpackRuntimeResources(assembly.GetManifestResourceNames(), assembly.GetManifestResourceStream);
+  // Catalog compression changes distribution size only; extracted bytes retain the existing hashes.
+  UnpackRuntimeResources(assembly.GetManifestResourceNames(), name=>{
+   var stream=assembly.GetManifestResourceStream(name);
+   string normalized=name.Replace('\\','/');
+   return normalized.StartsWith("support/combat/",StringComparison.Ordinal)&&normalized.EndsWith("/catalog.json",StringComparison.Ordinal)
+    ? new System.IO.Compression.BrotliStream(stream,System.IO.Compression.CompressionMode.Decompress):stream;
+  });
  }
  // These hashes are read from this assembly's immutable manifests, never the extracted copies.
  internal static Dictionary<string,string> CombatResourceHashes(IEnumerable<string> names,Func<string,Stream> open) {

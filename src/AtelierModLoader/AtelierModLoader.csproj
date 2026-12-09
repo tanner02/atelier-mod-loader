@@ -1,8 +1,15 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <TargetFramework>net10.0-windows</TargetFramework>
-    <UseWindowsForms>true</UseWindowsForms>
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <SupportedOSPlatformVersion>10.0.17763.0</SupportedOSPlatformVersion>
+    <UseWinUI>true</UseWinUI>
+    <WindowsPackageType>None</WindowsPackageType>
+    <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
+    <EnableMsixTooling>true</EnableMsixTooling>
+    <IncludeAllContentForSelfExtract>true</IncludeAllContentForSelfExtract>
+    <WindowsAppSDKDeploymentManagerInitialize>false</WindowsAppSDKDeploymentManagerInitialize>
+    <DefineConstants>$(DefineConstants);DISABLE_XAML_GENERATED_MAIN</DefineConstants>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
     <SelfContained>true</SelfContained>
     <PublishSingleFile>true</PublishSingleFile>
@@ -12,18 +19,16 @@
     <DebugType>none</DebugType>
     <ImplicitUsings>disable</ImplicitUsings>
     <Nullable>disable</Nullable>
-    <Version>0.4.4</Version>
+    <Version>0.5.0</Version>
     <AssemblyTitle>Atelier Mod Loader</AssemblyTitle>
     <Description>Experimental mod loader for Atelier Resleriana RW PC</Description>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
-    <ApplicationDefaultFont>Segoe UI, 10pt</ApplicationDefaultFont>
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
-    <AtelierNexusEdition Condition="Exists('$(MSBuildProjectDirectory)/../../.nexus-edition')">true</AtelierNexusEdition>
-    <DefineConstants Condition="'$(AtelierNexusEdition)' != 'true'">$(DefineConstants);ATELIER_UPDATER</DefineConstants>
   </PropertyGroup>
-  <ItemGroup Condition="'$(AtelierNexusEdition)' == 'true'">
-    <Compile Remove="Updates.cs" />
+  <ItemGroup>
+    <PackageReference Include="Microsoft.WindowsAppSDK.WinUI" Version="2.7.2" />
+    <None Update="support/**/*;native/**/*;App.xaml;app.manifest;Build.ps1;ThirdPartyNotices.txt" CopyToOutputDirectory="Never" CopyToPublishDirectory="Never" />
+    <Content Update="support/**/*;native/**/*;App.xaml;app.manifest;Build.ps1;ThirdPartyNotices.txt" CopyToOutputDirectory="Never" CopyToPublishDirectory="Never" />
   </ItemGroup>
   <ItemGroup>
     <AssemblyMetadata Include="BuildUtc" Value="$([System.DateTime]::UtcNow.ToString('O'))" />
@@ -35,5 +40,56 @@
     <EmbeddedResource Include="native/version.dll" LogicalName="bootstrap/version.dll" />
     <EmbeddedResource Include="native/minhook.x64.dll" LogicalName="bootstrap/minhook.dll" />
     <EmbeddedResource Include="ThirdPartyNotices.txt" LogicalName="licenses/ThirdPartyNotices.txt" />
+    <EmbeddedResource Include="support/WindowsAppSDK-LICENSE.txt" LogicalName="licenses/WindowsAppSDK-LICENSE.txt" />
+    <EmbeddedResource Include="support/WindowsAppSDK-NOTICE.txt" LogicalName="licenses/WindowsAppSDK-NOTICE.txt" />
   </ItemGroup>
+  <Target Name="ExcludeEmbeddedSourcesFromBundle" AfterTargets="_ComputeFilesToBundle" BeforeTargets="GenerateSingleFileBundle">
+    <ItemGroup>
+      <FilesToBundle Remove="@(FilesToBundle)" Condition="$([System.String]::Copy('%(FilesToBundle.RelativePath)').StartsWith('support\')) Or $([System.String]::Copy('%(FilesToBundle.RelativePath)').StartsWith('native\')) Or '%(FilesToBundle.RelativePath)' == 'App.xaml' Or '%(FilesToBundle.RelativePath)' == 'app.manifest' Or '%(FilesToBundle.RelativePath)' == 'Build.ps1' Or '%(FilesToBundle.RelativePath)' == 'ThirdPartyNotices.txt'" />
+    </ItemGroup>
+  </Target>
+  <UsingTask TaskName="PackCombatCatalogs" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)/Microsoft.Build.Tasks.Core.dll">
+    <ParameterGroup>
+      <Sources ParameterType="Microsoft.Build.Framework.ITaskItem[]" Required="true" />
+      <Destination ParameterType="System.String" Required="true" />
+      <Resources ParameterType="Microsoft.Build.Framework.ITaskItem[]" Output="true" />
+    </ParameterGroup>
+    <Task>
+      <Using Namespace="System.IO" />
+      <Using Namespace="System.IO.Compression" />
+      <Using Namespace="System.Security.Cryptography" />
+      <Code Type="Fragment" Language="cs"><![CDATA[
+        Directory.CreateDirectory(Destination);
+        var resources = new System.Collections.Generic.List<Microsoft.Build.Framework.ITaskItem>();
+        for (int i = 0; i < Sources.Length; i++) {
+          string digest;
+          using (var sha = SHA256.Create())
+          using (var input = File.OpenRead(Sources[i].ItemSpec)) digest = System.BitConverter.ToString(sha.ComputeHash(input)).Replace("-", "");
+          var path = Path.Combine(Destination, "q10-" + digest + ".catalog.br");
+          if (!File.Exists(path)) {
+            // Reflection keeps the inline task compatible with its netstandard compile references.
+            var optionsType = System.Type.GetType("System.IO.Compression.BrotliCompressionOptions, System.IO.Compression.Brotli", true);
+            var options = System.Activator.CreateInstance(optionsType);
+            optionsType.GetProperty("Quality").SetValue(options, 10);
+            var temporary = path + ".writing";
+            using (var output = File.Create(temporary))
+            using (var packed = (Stream)System.Activator.CreateInstance(System.Type.GetType("System.IO.Compression.BrotliStream, System.IO.Compression.Brotli", true), output, options, false))
+            using (var input = File.OpenRead(Sources[i].ItemSpec)) input.CopyTo(packed);
+            File.Move(temporary, path);
+          }
+          var item = new Microsoft.Build.Utilities.TaskItem(path);
+          item.SetMetadata("LogicalName", Sources[i].GetMetadata("LogicalName"));
+          resources.Add(item);
+        }
+        Resources = resources.ToArray();
+      ]]></Code>
+    </Task>
+  </UsingTask>
+  <Target Name="PackEmbeddedCombatCatalogs" BeforeTargets="AssignTargetPaths">
+    <ItemGroup><_CatalogsToPack Include="@(EmbeddedResource)" Condition="'%(EmbeddedResource.Filename)%(EmbeddedResource.Extension)' == 'catalog.json'" /></ItemGroup>
+    <PackCombatCatalogs Sources="@(_CatalogsToPack)" Destination="$(IntermediateOutputPath)packed-catalogs">
+      <Output TaskParameter="Resources" ItemName="_PackedCatalogs" />
+    </PackCombatCatalogs>
+    <ItemGroup><EmbeddedResource Remove="@(_CatalogsToPack)" /><EmbeddedResource Include="@(_PackedCatalogs)" /></ItemGroup>
+  </Target>
 </Project>

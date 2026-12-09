@@ -2,22 +2,19 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Windows.Forms;
+
 
 namespace AtelierModLoader {
 internal static class ModCombatToggleTests {
  static void Check(bool value,string label){if(!value)throw new IOException("FAIL mod combat toggle: "+label);}
- static IEnumerable<Control> Descendants(Control root){foreach(Control child in root.Controls){yield return child;foreach(var nested in Descendants(child))yield return nested;}}
  public static void Run(){
   var mod=new Mod{id=Guid.NewGuid().ToString("N"),name="Mod-defined combat fixture",characterMenu=true,options=new List<SettingDefinition>{new SettingDefinition{key=CombatOptions.FollowOption,label="Package-defined battle checkbox",type="bool",defaultValue="true"}}};
   ModManagement.ValidateManifest(mod);
   Check(CombatOptions.Enabled(mod)&&CombatOptions.FollowsSelection(mod),"package default enables combat");
-  using(var dialog=new ModSettingsDialog(mod))Check(Descendants(dialog).OfType<CheckBox>().Single(c=>c.AccessibleName==mod.options[0].label).Checked,"generic settings renders package checkbox checked");
   mod.settings[CombatOptions.SettingsKey]=CombatOptions.FollowSelection;
   mod.settings[CombatOptions.FollowOption]="false";ModManagement.SaveSettings(mod,mod.settings);
   var saved=Storage.Mods().Single(m=>m.id==mod.id);
   Check(!CombatOptions.Enabled(saved)&&!CombatOptions.FollowsSelection(saved),"explicit false survives disk and overrides legacy enabled mode");
-  using(var dialog=new ModSettingsDialog(saved))Check(!Descendants(dialog).OfType<CheckBox>().Single(c=>c.AccessibleName==mod.options[0].label).Checked,"reopened checkbox stays unchecked");
   var profile=ModManagement.SaveProfile("Combat checkbox off fixture",new List<Mod>{saved});
   saved.settings[CombatOptions.FollowOption]="true";ModManagement.SaveSettings(saved,saved.settings);ModManagement.ApplyProfile(profile.id);
   Check(!CombatOptions.Enabled(Storage.Mods().Single(m=>m.id==mod.id)),"profile restores explicit false");

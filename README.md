@@ -8,8 +8,8 @@ Import mod ZIPs, enable the mods you want, and launch the game normally. The loa
 
 1. Download **AtelierModLoader.exe** from [Releases](https://github.com/tanner02/atelier-mod-loader/releases).
 2. Open it and choose your game folder.
-3. Drop a supported mod ZIP into the window, or select **Add ZIP**.
-4. Select a mod and use **Enable** or **Disable**.
+3. Drop a supported mod ZIP into the window, or select **Install mod**.
+4. Use each mod's toggle to enable or disable it; expand **Mod settings** for its options.
 5. Select **Install loader**, then launch through your usual game shortcut, launcher, or Steam.
 
 The optional **Resleriana-PC-Character-Menu.zip** is available in the first release. It contains only mod assets and loader metadataâ€”import it directly into this loader. After loading your save, press **Right Stick** (controller) or **X** (keyboard) to choose a free-roam character.
@@ -24,9 +24,7 @@ Nexus Mods pages: [Atelier Mod Loader](https://www.nexusmods.com/atelierresleria
 
 **Uninstall loader** removes automatic startup and keeps your imported mods.
 
-In the regular GitHub edition, updates are checked automatically when you open the app and every six hours while it stays open. New builds download in the background, verify their checksum, and install themselves when the game is closed and the loader is idle. The app replaces its EXE, reopens, and refreshes the installed loader copy. You can also use **Check updates**.
-
-The Nexus edition has no in-app updater. To update it, close the game and loader, download the new Nexus ZIP, and replace the old EXE. Reopen the loader to refresh the installed worker; your imported mods stay in the library. See [Nexus build instructions](docs/Building.md#nexus-edition).
+GitHub and Nexus Mods use the same build, with no automatic updates. To update, close the game and loader, download the latest version, replace `AtelierModLoader.exe`, and reopen it. Your imported mods and profiles stay in the local library; the installed game-folder worker is refreshed automatically from this local copy.
 
 ## Things to know
 

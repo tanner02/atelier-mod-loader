@@ -9,7 +9,8 @@ namespace AtelierModLoader {
 public static class SelfTest {
  public static void PrepareUiFixture() {
   Storage.Root=Path.Combine(Path.GetTempPath(),"AtelierLoaderUi-"+Guid.NewGuid().ToString("N"));Directory.CreateDirectory(Storage.Root);
-  var mod=new Mod{id=Guid.NewGuid().ToString("N"),name="Resleriana Character Menu",version="2.0",characterMenu=true};
+  var mod=new Mod{id=Guid.NewGuid().ToString("N"),name="Resleriana Character Menu",version="2.0",characterMenu=true,priority=1};
+  mod.options.Add(new SettingDefinition{key=CombatOptions.FollowOption,label="Use R3 character in battle (next launch)",type="bool",defaultValue="true"});
   mod.files.Add(new ModFile{path="AtelierReslerianaRW_Data/StreamingAssets/fixture.txt",sha256=new string('a',64)});ModManagement.SaveMod(mod);
   var variant=new Mod{id=Guid.NewGuid().ToString("N"),name="Configurable asset example",version="1.0",enabled=false,options=new List<SettingDefinition>{new SettingDefinition{key="style",label="Style",type="choice",defaultValue="Original",choices=new[]{"Original","Alternate"}},new SettingDefinition{key="show",label="Show accessory",type="bool",defaultValue="true"}}};
   variant.files.Add(new ModFile{path="AtelierReslerianaRW_Data/StreamingAssets/fixture.txt",sha256=new string('b',64)});ModManagement.SaveMod(variant);
@@ -47,13 +48,9 @@ public static class SelfTest {
    RuntimeExtractionTests.Run();
    TrustedCombatAssetsTests.Run();
    ModManagementTests.Run(root);
-#if ATELIER_UPDATER
-   Updates.SelfTest(root);
-#else
    var loaderAssembly=typeof(SelfTest).Assembly;
-   Check(loaderAssembly.GetType("AtelierModLoader.Updates")==null&&loaderAssembly.GetType("AtelierModLoader.UpdatePackage")==null,"updater types are not in the Nexus assembly");
-   Check(!loaderAssembly.GetReferencedAssemblies().Any(a=>a.Name.StartsWith("System.Net",StringComparison.Ordinal)), "Nexus assembly has no direct System.Net reference");
-#endif
+   Check(loaderAssembly.GetType("AtelierModLoader.Updates")==null&&loaderAssembly.GetType("AtelierModLoader.UpdatePackage")==null,"updater types are not in the assembly");
+   Check(!loaderAssembly.GetReferencedAssemblies().Any(a=>a.Name.StartsWith("System.Net",StringComparison.Ordinal)), "assembly has no direct System.Net reference");
    Mod imported = Storage.Import(zip); Check(File.ReadAllText(target) == "original", "import leaves game untouched");
    Reject(() => Storage.Import(zip), "duplicate package rejected");
    File.Move(zip,zip+".offline"); // Subsequent launches must use the extracted library, never the source ZIP.
@@ -158,33 +155,12 @@ public static class SelfTest {
    }
    using (var lease = Sessions.Acquire(game)) { }
    using (var lease = Sessions.Acquire(game)) { }
-#if ATELIER_UPDATER
-   if(arguments.Length>4){
-    Startup.Install(game);
-    File.Copy(arguments[4],Path.Combine(Startup.Folder(game),"AtelierModLoader.exe"),true);
-    string updateFolder=Path.Combine(root,"Update lifecycle");Directory.CreateDirectory(updateFolder);
-    string updateTarget=Path.Combine(updateFolder,"AtelierModLoader.exe");File.Copy(arguments[4],updateTarget);
-    string updateHash=Storage.Hash(AppPaths.Executable);
-    var launch=new ProcessStartInfo(updateTarget){UseShellExecute=false,CreateNoWindow=true};launch.ArgumentList.Add(AppPaths.Executable);launch.ArgumentList.Add(updateHash);launch.ArgumentList.Add(game);launch.Environment["ATELIER_LOADER_TEST_ROOT"]=root;
-    using(var parent=Process.Start(launch)){Check(parent.WaitForExit(60000)&&parent.ExitCode==0,"update parent handshake");}
-    DateTime deadline=DateTime.UtcNow.AddSeconds(60);
-    while(DateTime.UtcNow<deadline&&(!File.Exists(updateTarget)||Storage.Hash(updateTarget)!=updateHash||File.Exists(updateTarget+".update-backup")))Thread.Sleep(200);
-    Check(Storage.Hash(updateTarget)==updateHash&&!File.Exists(updateTarget+".update-backup"),"hidden updater replaces EXE, launches new app, confirms health, and clears backup");
-    Check(Storage.Hash(Path.Combine(Startup.Folder(game),"AtelierModLoader.exe"))==updateHash,"hidden updater refreshes installed game-folder worker without a GUI");
-    Startup.Uninstall(game);
-   }
-#endif
    string runtimePath=System.Runtime.InteropServices.RuntimeInformation.FrameworkDescription+"; "+String.Join("; ",Process.GetCurrentProcess().Modules.Cast<ProcessModule>().Where(m=>m.ModuleName.Contains("coreclr",StringComparison.OrdinalIgnoreCase)||m.ModuleName.Contains("hostpolicy",StringComparison.OrdinalIgnoreCase)).Select(m=>m.FileName));
    string checkedPaths="import, duplicate, apply/restore, interrupted stages, conflicts, explicit priority approval, identical overlaps, profiles, settings, asset variants, build compatibility, per-character equipment and owned outfit configuration, external edit preservation, partial rollback, unsafe ZIP paths, mutex reacquisition";
    if(arguments.Length>1)checkedPaths+=", compatible Character Menu import";
    if(arguments.Length>2)checkedPaths+=", game process lifecycle";
    if(arguments.Length>3)checkedPaths+=", native normal-launch bootstrap, VERSION forwarding, selection sync, GUI bypass, proxy conflicts/uninstall";
-#if ATELIER_UPDATER
-   checkedPaths+=", update checksum rejection, replacement/backup/rollback, downgrade/host checks";
-   if(arguments.Length>4)checkedPaths+=", hidden updater process lifecycle";
-#else
-   checkedPaths+=", Nexus updater code and network references absent";
-#endif
+   checkedPaths+=", updater code and network references absent";
    File.WriteAllText(Path.Combine(root, "PASS.txt"),"PASS "+checkedPaths+".\r\nLoaded runtime: "+runtimePath);
    File.WriteAllText(Path.Combine(Path.GetDirectoryName(AppPaths.Executable), "self-test-result.txt"), File.ReadAllText(Path.Combine(root, "PASS.txt")) + "\r\nFixture: " + root);
    return 0;

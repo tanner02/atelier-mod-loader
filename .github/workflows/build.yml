@@ -1,0 +1,75 @@
+name: Shared Windows build
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: shared-build-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5
+        with:
+          dotnet-version: '10.0.x'
+      - name: Build and verify the shared executable
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          $build = Join-Path $PWD 'outputs/shared'
+          $exe = Join-Path $build 'AtelierModLoader.exe'
+          & ./src/AtelierModLoader/Build.ps1 -OutputPath $build
+          $test = Start-Process $exe -ArgumentList '--self-test' -WindowStyle Hidden -Wait -PassThru
+          $result = Get-Content (Join-Path $build 'self-test-result.txt') -Raw
+          Write-Host $result
+          if ($test.ExitCode -ne 0 -or $result -notmatch 'PASS .*updater code and network references absent') {
+            throw 'The self-test or updater-exclusion check failed.'
+          }
+          foreach ($command in @('--apply-update','--update-confirm')) {
+            $process = Start-Process $exe -ArgumentList $command -WindowStyle Hidden -PassThru
+            if (!$process.WaitForExit(10000)) { $process.Kill(); throw "Unexpected active command: $command" }
+            if ($process.ExitCode -ne 2) { throw "Updater command was not rejected: $command" }
+          }
+      - name: Package the exact tested commit for GitHub and Nexus Mods
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $sha = '${{ github.sha }}'
+          $base = "https://github.com/$env:GITHUB_REPOSITORY"
+          $exe = 'outputs/shared/AtelierModLoader.exe'
+          $hash = (Get-FileHash $exe -Algorithm SHA256).Hash.ToLowerInvariant()
+          $version = [Diagnostics.FileVersionInfo]::GetVersionInfo((Resolve-Path $exe)).ProductVersion.Split('+')[0]
+          New-Item -ItemType Directory -Force outputs/package,outputs/artifact | Out-Null
+          Copy-Item $exe outputs/package/
+          Copy-Item src/AtelierModLoader/ThirdPartyNotices.txt outputs/package/
+          @(
+            "Atelier Mod Loader $version - Experimental"
+            'One shared build for GitHub and Nexus Mods. No automatic updates or downloads.'
+            'Open AtelierModLoader.exe, choose the game folder, install a mod ZIP and select Install loader.'
+            'Then launch the game normally. Imported mods and profiles stay in the local library.'
+            'To update, close the game and loader, replace the EXE, and reopen it.'
+            'A local version.dll proxy and bundled MinHook DLL provide read-only game file redirection.'
+            "Source: $base/tree/$sha"
+            "Build instructions: $base/blob/$sha/docs/Building.md"
+            "AtelierModLoader.exe SHA-256: $hash"
+          ) | Set-Content outputs/package/README.txt
+          Compress-Archive -Path 'outputs/package/*' -DestinationPath "outputs/artifact/Atelier-Mod-Loader-v$version-Experimental.zip"
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: shared-upload
+          path: outputs/artifact/*.zip
+          if-no-files-found: error
+          retention-days: 30

@@ -1,6 +1,6 @@
 # Mod settings and profiles
 
-Select a mod and open **Settings** from its context menu. Changes apply when you next launch the game normally with the loader installed. Close the game before changing its configuration.
+Expand **Mod settings** beneath a mod. Changes save automatically and apply when you next launch the game normally with the loader installed. Profiles and file priority are available from the menus beside the profile and each mod.
 
 ## Character Menu combat
 
@@ -16,7 +16,7 @@ Choose a character, then select the equipment used for dungeon smashes:
 - **Standard rod** loads Rias's field rod instead of the selected character's weapon and hides skill props during the action.
 - **No weapon** hides the character's weapon and skill props for field exploration.
 
-Position and rotation adjustments are added to the tested grip. Positions use game units; rotations use degrees. Zero preserves the normal placement. Adjustments apply to standing and running smashes. **Reset** resets only the currently selected character.
+Position and rotation adjustments are added to the tested grip. Positions use game units; rotations use degrees. Zero preserves the normal placement. Adjustments apply to standing and running smashes. **Reset placement** clears grip offsets for the current character, retaining its equipment and outfit choices.
 
 Settings affect field exploration, not battle equipment or saved inventory. The game files remain unchanged. The loader prepares a separate runtime configuration for each launch.
 
