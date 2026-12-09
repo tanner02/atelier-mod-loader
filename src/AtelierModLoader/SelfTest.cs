@@ -7,6 +7,14 @@ using System.Diagnostics;
 using System.Threading;
 namespace AtelierModLoader {
 public static class SelfTest {
+ public static void PrepareUiFixture() {
+  Storage.Root=Path.Combine(Path.GetTempPath(),"AtelierLoaderUi-"+Guid.NewGuid().ToString("N"));Directory.CreateDirectory(Storage.Root);
+  var mod=new Mod{id=Guid.NewGuid().ToString("N"),name="Resleriana Character Menu",version="2.0",characterMenu=true};
+  mod.files.Add(new ModFile{path="AtelierReslerianaRW_Data/StreamingAssets/fixture.txt",sha256=new string('a',64)});ModManagement.SaveMod(mod);
+  var variant=new Mod{id=Guid.NewGuid().ToString("N"),name="Configurable asset example",version="1.0",enabled=false,options=new List<SettingDefinition>{new SettingDefinition{key="style",label="Style",type="choice",defaultValue="Original",choices=new[]{"Original","Alternate"}},new SettingDefinition{key="show",label="Show accessory",type="bool",defaultValue="true"}}};
+  variant.files.Add(new ModFile{path="AtelierReslerianaRW_Data/StreamingAssets/fixture.txt",sha256=new string('b',64)});ModManagement.SaveMod(variant);
+  ModManagement.SaveProfile("My adventure",Storage.Mods());
+ }
  static void Check(bool result, string label) { if (!result) throw new Exception("FAIL: " + label); }
  static void Reject(Action action, string label) {
   bool failed = false; try { action(); } catch { failed = true; }
@@ -28,6 +36,17 @@ public static class SelfTest {
    using (var w = new StreamWriter(z.CreateEntry("wrapper/files/" + path).Open())) w.Write("modded");
   }
   try {
+   CharacterOptionsTests.Run();
+   OutfitOptionsTests.Run();
+   CombatOptionsTests.Run();
+   ModCombatToggleTests.Run();
+   CombatRosterTests.Run();
+   CombatVoiceOptionsTests.Run();
+   AutoCombatOptionsTests.Run();
+   CombatDynamicUIOptionsTests.Run();
+   RuntimeExtractionTests.Run();
+   TrustedCombatAssetsTests.Run();
+   ModManagementTests.Run(root);
 #if ATELIER_UPDATER
    Updates.SelfTest(root);
 #else
@@ -78,6 +97,12 @@ public static class SelfTest {
    if (arguments.Length > 1) {
     Mod character = Storage.Import(arguments[1]);
     Check(character.characterMenu && character.files.Count == 31, "existing PC character package import");
+    if(character.options.Any(d=>d.key==CombatOptions.FollowOption)){
+     Check(CombatOptions.FollowsSelection(character),"package combat checkbox defaults enabled on import");
+     string id=character.id;character.options.Clear();character.version="1.0";character.settings[CombatOptions.SettingsKey]="off";ModManagement.SaveMod(character);
+     var upgraded=Storage.Import(arguments[1]);Check(upgraded.id==id&&!CombatOptions.Enabled(upgraded),"package settings upgrade retains ID and explicit legacy opt-out");
+     Check(Storage.Mods().Count(m=>m.id==id)==1,"package settings upgrade avoids duplicate mod");
+    }
    }
    if (arguments.Length > 2) {
     File.Copy(arguments[2], Path.Combine(game, "AtelierReslerianaRW.exe"), true);
@@ -150,7 +175,7 @@ public static class SelfTest {
    }
 #endif
    string runtimePath=System.Runtime.InteropServices.RuntimeInformation.FrameworkDescription+"; "+String.Join("; ",Process.GetCurrentProcess().Modules.Cast<ProcessModule>().Where(m=>m.ModuleName.Contains("coreclr",StringComparison.OrdinalIgnoreCase)||m.ModuleName.Contains("hostpolicy",StringComparison.OrdinalIgnoreCase)).Select(m=>m.FileName));
-   string checkedPaths="import, duplicate, apply/restore, interrupted stages, conflicts, external edit preservation, partial rollback, unsafe ZIP paths, mutex reacquisition";
+   string checkedPaths="import, duplicate, apply/restore, interrupted stages, conflicts, explicit priority approval, identical overlaps, profiles, settings, asset variants, build compatibility, per-character equipment and owned outfit configuration, external edit preservation, partial rollback, unsafe ZIP paths, mutex reacquisition";
    if(arguments.Length>1)checkedPaths+=", compatible Character Menu import";
    if(arguments.Length>2)checkedPaths+=", game process lifecycle";
    if(arguments.Length>3)checkedPaths+=", native normal-launch bootstrap, VERSION forwarding, selection sync, GUI bypass, proxy conflicts/uninstall";

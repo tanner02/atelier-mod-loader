@@ -8,3 +8,5 @@
 *.pdb
 /src/AtelierModLoader/native/LoaderNativeFixture.exe
 /tests/native-selector/validation*.json
+__pycache__/
+*.pyc

@@ -22,20 +22,26 @@ public static class Sessions {
  }
  public static Journal Plan(string game, List<Mod> mods) {
   ValidateGame(game);
+  if(mods.Select(m=>m.id).Distinct().Count()!=mods.Count)throw new IOException("Selected mod appears more than once.");
+  if(mods.Any(m=>!m.enabled))throw new IOException("The saved startup selection includes a disabled mod. Reopen the loader to refresh the selection before launching.");
+  ModManagement.RequireCompatibility(game,mods);
+  ModManagement.RequireConflictsAccepted(mods);
   var plan = new Journal { gamePath = Path.GetFullPath(game), backupPath = ".atelier-loader-backups/" + Guid.NewGuid().ToString("N") };
   var targets = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-  foreach (var mod in mods) foreach (var item in mod.files) {
+  foreach (var mod in ModManagement.Ordered(mods)) foreach (var item in ModManagement.ActiveFiles(mod)) {
    if (!Storage.IsAsset(item.path)) throw new IOException("Unsupported asset path.");
-   if (!targets.Add(item.path)) throw new IOException("Enabled mods conflict on " + item.path + ". Disable one before launching.");
    string target = Storage.Safe(game, item.path);
-   string source = Storage.Safe(Path.Combine(Storage.ModFolder(mod), "files"), item.path);
+   string source = TrustedCombatAssets.Source(mod,item);
    if (Storage.Hash(source) != item.sha256) throw new IOException("Mod library checksum mismatch: " + mod.name);
    string original = File.Exists(target) ? Storage.Hash(target) : null;
    if (!String.IsNullOrEmpty(item.original_sha256) && original != item.original_sha256)
     throw new IOException("Original game asset differs: " + item.path + ". Restore an earlier installation or use a clean game copy first.");
    if (File.Exists(target + ".atelier-loader-writing")) throw new IOException("Recover the previous temporary file first: " + item.path);
-   plan.files.Add(new Entry { path = item.path, source = source, originalHash = original, modHash = item.sha256 });
+   // Validate every contributor, including shadowed files, but redirect each path once.
+   // The highest-priority mod wins; approval binds the complete current overlap set.
+   if(targets.Add(item.path))plan.files.Add(new Entry { path = item.path, source = source, originalHash = original, modHash = item.sha256 });
   }
+  TrustedCombatAssets.ValidatePlan(game,mods,plan);
   return plan;
  }
  public static void Apply(Journal plan, Action<string> log) {
@@ -93,6 +99,7 @@ public static class Sessions {
   File.Delete(marker); log("Original game files restored.");
  }
  public static void ValidateRuntime(string game, List<Mod> mods) {
+  ModManagement.RequireCompatibility(game,mods);
   if (!mods.Any(m => m.characterMenu)) return;
   if (mods.Count(m => m.characterMenu) != 1) throw new IOException("Enable only one Character Menu version.");
   var build = Storage.Read<CharacterBuild>(Path.Combine(Storage.Runtime, "build.json"));
@@ -144,7 +151,7 @@ public static class Sessions {
       if (running) seenGame = true;
       if (native != null && running && !attached) {
        int pid=activePid;
-       runtime = Task.Run(() => CharacterActivation.Run(pid,game,log,cancellation.Token)); attached = true;
+       runtime = Task.Run(() => CharacterActivation.Run(pid,game,log,cancellation.Token,native)); attached = true;
        _=runtime.ContinueWith(t=>log("Character Menu activation failed: "+t.Exception.GetBaseException().Message),TaskContinuationOptions.OnlyOnFaulted);
       }
       if (!running && seenGame) { Thread.Sleep(1500); if (startupPid != 0 || !GameRunning()) break; }

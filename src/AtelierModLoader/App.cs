@@ -8,7 +8,7 @@ using System.Threading.Tasks;
 using System.Windows.Forms;
 using System.Runtime.InteropServices;
 namespace AtelierModLoader {
-public class MainForm : Form {
+public partial class MainForm : Form {
  readonly ModList list = new ModList();
  readonly Label status = new Label(), count = new Label();
  readonly LinkLabel gamePath = new LinkLabel(), theme = new LinkLabel();
@@ -29,9 +29,9 @@ public class MainForm : Form {
   settings = File.Exists(ConfigPath) ? Storage.Read<Config>(ConfigPath) : new Config(); dark = settings.darkMode;
   SuspendLayout();
   Text = "Atelier Mod Loader"; ShowIcon = false; StartPosition = FormStartPosition.CenterScreen;
-  ClientSize = new Size(860,586); MinimumSize = new Size(720,520); Font = new Font("Segoe UI",10); DoubleBuffered = true;
-  var layout = new TableLayoutPanel { Dock=DockStyle.Fill, Padding=new Padding(30,22,30,20), ColumnCount=1, RowCount=7 };
-  foreach (float height in new[]{88f,60f,42f}) layout.RowStyles.Add(new RowStyle(SizeType.Absolute,height));
+  ClientSize = new Size(900,658); MinimumSize = new Size(780,600); Font = new Font("Segoe UI",10); DoubleBuffered = true;
+  var layout = new TableLayoutPanel { Dock=DockStyle.Fill, Padding=new Padding(30,22,30,20), ColumnCount=1, RowCount=8 };
+  foreach (float height in new[]{88f,60f,44f,42f}) layout.RowStyles.Add(new RowStyle(SizeType.Absolute,height));
   layout.RowStyles.Add(new RowStyle(SizeType.Percent,100));
   foreach (float height in new[]{64f,27f,25f}) layout.RowStyles.Add(new RowStyle(SizeType.Absolute,height));
   var header = new TableLayoutPanel {Dock=DockStyle.Fill,ColumnCount=3,RowCount=1};
@@ -49,26 +49,34 @@ public class MainForm : Form {
   location.Controls.Add(new Label {Text="GAME FOLDER",AutoSize=true,Font=new Font("Segoe UI",8),Tag="muted",Margin=Padding.Empty},0,0);
   gamePath.Dock=DockStyle.Fill; gamePath.AutoEllipsis=true; gamePath.UseMnemonic=false; gamePath.Margin=Padding.Empty;
   gamePath.LinkClicked+=(s,e)=>ChooseGame(); location.Controls.Add(gamePath,0,1); layout.Controls.Add(location,0,1);
+  layout.Controls.Add(CreateProfileBar(),0,2);
   var libraryHeading = new TableLayoutPanel {Dock=DockStyle.Fill,ColumnCount=2,RowCount=1,Margin=Padding.Empty};
   libraryHeading.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100)); libraryHeading.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute,160));
   count.Dock=DockStyle.Fill; count.TextAlign=ContentAlignment.MiddleLeft; count.Font=new Font("Segoe UI Semibold",10); count.Margin=Padding.Empty;
   libraryHeading.Controls.Add(count,0,0);
   var add = new LinkLabel {Text="Drop ZIPs here · Add ZIP",AutoSize=true,Anchor=AnchorStyles.Right,Margin=Padding.Empty};
-  add.LinkClicked+=(s,e)=>PickZip(); libraryHeading.Controls.Add(add,1,0); layout.Controls.Add(libraryHeading,0,2);
+  add.LinkClicked+=(s,e)=>PickZip(); libraryHeading.Controls.Add(add,1,0); layout.Controls.Add(libraryHeading,0,3);
   list.Dock=DockStyle.Fill; list.Margin=Padding.Empty; list.SelectedIndexChanged+=(s,e)=>UpdateStatus();
   list.KeyDown+=(s,e)=>{if(e.KeyCode==Keys.Space){SetEnabled(Selected!=null&&!Selected.enabled);e.Handled=true;}};
-  list.DoubleClick+=(s,e)=>{if(list.Items.Count==0)PickZip();};
-  var menu = new ContextMenuStrip(); menu.Items.Add("Remove from library",null,(s,e)=>RemoveSelected()); list.ContextMenuStrip=menu;
-  layout.Controls.Add(list,0,3);
+  list.DoubleClick+=(s,e)=>{if(list.Items.Count==0)PickZip();else ConfigureSelected();};
+  list.MouseDown+=(s,e)=>{if(e.Button==MouseButtons.Right)list.SelectedIndex=list.IndexFromPoint(e.Location);};
+  var menu = new ContextMenuStrip();
+  menu.Items.Add("Mod settings…",null,(s,e)=>ConfigureSelected());
+  menu.Items.Add("Higher priority",null,(s,e)=>ChangePriority(1));
+  menu.Items.Add("Lower priority",null,(s,e)=>ChangePriority(-1));
+  menu.Items.Add("Conflicts and compatibility…",null,(s,e)=>ReviewLibrary());
+  menu.Items.Add(new ToolStripSeparator());menu.Items.Add("Remove from library",null,(s,e)=>RemoveSelected()); list.ContextMenuStrip=menu;
+  menu.Opening+=(s,e)=>{e.Cancel=Selected==null;menu.Items[0].Enabled=menu.Items[1].Enabled=menu.Items[2].Enabled=Selected!=null&&!busy;};
+  layout.Controls.Add(list,0,4);
   var actions = new TableLayoutPanel {Dock=DockStyle.Fill,ColumnCount=5,RowCount=1,Margin=new Padding(0,18,0,0)};
   actions.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute,94)); actions.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute,94)); actions.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));
   actions.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute,151)); actions.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute,151));
   enable.Text="Enable";disable.Text="Disable";install.Text="Install loader";uninstall.Text="Uninstall loader";install.Primary=true;
   enable.Click+=(s,e)=>SetEnabled(true);disable.Click+=(s,e)=>SetEnabled(false);install.Click+=(s,e)=>ChangeStartup(true);uninstall.Click+=(s,e)=>ChangeStartup(false);
-  actions.Controls.Add(enable,0,0);actions.Controls.Add(disable,1,0);actions.Controls.Add(install,3,0);actions.Controls.Add(uninstall,4,0);
+  actions.Controls.Add(enable,0,0);actions.Controls.Add(disable,1,0);actions.Controls.Add(settingsLink,2,0);actions.Controls.Add(install,3,0);actions.Controls.Add(uninstall,4,0);
   foreach(Control button in actions.Controls){button.Dock=DockStyle.Fill;button.Margin=new Padding(0,0,8,0);}uninstall.Margin=Padding.Empty;
-  layout.Controls.Add(actions,0,4);
-  status.Dock=DockStyle.Fill;status.AutoEllipsis=true;status.TextAlign=ContentAlignment.MiddleLeft;status.Margin=Padding.Empty;layout.Controls.Add(status,0,5);
+  layout.Controls.Add(actions,0,5);
+  status.Dock=DockStyle.Fill;status.AutoEllipsis=true;status.TextAlign=ContentAlignment.MiddleLeft;status.Margin=Padding.Empty;layout.Controls.Add(status,0,6);
   var footer=new TableLayoutPanel{Dock=DockStyle.Fill,ColumnCount=3,Margin=Padding.Empty};
   footer.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));footer.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute,115));footer.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute,75));
   footer.Controls.Add(new Label{Text="Unpacked once. Ready for your next adventure.",AutoSize=true,Font=new Font("Segoe UI",8.5f),Tag="muted",Margin=Padding.Empty},0,0);
@@ -78,14 +86,14 @@ public class MainForm : Form {
 #endif
   log.LinkClicked+=(s,e)=>{string path=Path.Combine(Storage.Root,"session.log");ShowText("Loader log",File.Exists(path)?File.ReadAllText(path):"No log entries yet.");};
   var information=new ContextMenuStrip();information.Items.Add("Bundled runtime licenses",null,(s,e)=>{using var stream=System.Reflection.Assembly.GetExecutingAssembly().GetManifestResourceStream("licenses/ThirdPartyNotices.txt");using var reader=new StreamReader(stream);ShowText("Bundled .NET licenses",reader.ReadToEnd());});log.ContextMenuStrip=information;
-  footer.Controls.Add(log,2,0);layout.Controls.Add(footer,0,6);
+  footer.Controls.Add(log,2,0);layout.Controls.Add(footer,0,7);
   Controls.Add(layout); EnableDrop(this); ApplyTheme();
   var timer=new System.Windows.Forms.Timer{Interval=1000};timer.Tick+=(s,e)=>UpdateStatus();timer.Start();
   FormClosed+=(s,e)=>{timer.Dispose();tips.Dispose();};Shown+=(s,e)=>{
 #if ATELIER_UPDATER
    if(Program.UpdateConfirmation!=null)Updates.Confirm(Program.UpdateConfirmation);
 #endif
-   RefreshMods(null);Recover();
+   RefreshMods(null);RefreshProfiles();Recover();
 #if ATELIER_UPDATER
    CheckUpdates(false);
 #endif
@@ -114,26 +122,26 @@ public class MainForm : Form {
  void RefreshMods(string selected){
   list.BeginUpdate();list.Items.Clear();
   try{foreach(var mod in Storage.Mods())list.Items.Add(mod);if(list.Items.Count>0){list.SelectedIndex=0;if(selected!=null)for(int i=0;i<list.Items.Count;i++)if(((Mod)list.Items[i]).id==selected)list.SelectedIndex=i;}}
-  catch(Exception e){Error(e);}finally{list.EndUpdate();UpdateStatus();}
+  catch(Exception e){Error(e);}finally{list.EndUpdate();UpdateLibrarySummary();UpdateStatus();}
  }
  void ChooseGame(){if(busy)return;using(var dialog=new FolderBrowserDialog{Description="Select the folder containing AtelierReslerianaRW.exe",SelectedPath=settings.gamePath})if(dialog.ShowDialog()==DialogResult.OK)try{Sessions.ValidateGame(dialog.SelectedPath);settings.gamePath=dialog.SelectedPath;SaveSettings();Recover();UpdateStatus();}catch(Exception e){Error(e);}}
  void PickZip(){if(busy)return;using(var dialog=new OpenFileDialog{Filter="Mod packages (*.zip)|*.zip",Multiselect=true})if(dialog.ShowDialog()==DialogResult.OK)ImportFiles(dialog.FileNames);}
  async void ImportFiles(string[] paths){
   if(busy)return;busy=true;UpdateStatus();string selected=null;
-  try{foreach(string path in paths){status.Text="Unpacking "+Path.GetFileName(path)+"…";Mod mod=await Task.Run(()=>Storage.Import(path));selected=mod.id;}Startup.Sync(settings.gamePath);Notify("Mod imported. Its extracted files are ready to use.");}
+  try{foreach(string path in paths){status.Text="Unpacking "+Path.GetFileName(path)+"…";Mod mod=await Task.Run(()=>Storage.Import(path));selected=mod.id;}ModManagement.MarkCustom();RefreshProfiles();Startup.Sync(settings.gamePath);Notify("Mod imported. Its extracted files are ready to use.");}
   catch(Exception e){Error(e);}finally{busy=false;RefreshMods(selected);}
  }
  void SetEnabled(bool value){
   if(busy||Selected==null)return;var mod=Selected;bool before=mod.enabled;
-  try{mod.enabled=value;Storage.Save(Path.Combine(Storage.ModFolder(mod),"installed.json"),mod);Startup.Sync(settings.gamePath);Notify(mod.name+(value?" enabled.":" disabled.")+" Applies on the next launch.");}
+  try{mod.enabled=value;Storage.Save(Path.Combine(Storage.ModFolder(mod),"installed.json"),mod);ModManagement.MarkCustom();RefreshProfiles();Startup.Sync(settings.gamePath);Notify(mod.name+(value?" enabled.":" disabled.")+" Applies on the next launch.");}
   catch(Exception e){mod.enabled=before;try{Storage.Save(Path.Combine(Storage.ModFolder(mod),"installed.json"),mod);}catch{}Error(e);}
-  int index=list.SelectedIndex;if(index>=0){list.Items[index]=mod;list.SelectedIndex=index;}list.Invalidate();UpdateStatus();
+  int index=list.SelectedIndex;if(index>=0){list.Items[index]=mod;list.SelectedIndex=index;}list.Invalidate();UpdateLibrarySummary();UpdateStatus();
  }
  void RemoveSelected(){
   if(busy||Selected==null)return;var mod=Selected;
   if(Sessions.GameRunning()){Notify("Close the game before removing files from the mod library.");return;}
   if(MessageBox.Show(this,"Remove "+mod.name+" from the library?","Remove mod",MessageBoxButtons.OKCancel)!=DialogResult.OK)return;
-  try{Directory.Delete(Storage.ModFolder(mod),true);Startup.Sync(settings.gamePath);RefreshMods(null);}catch(Exception e){Error(e);}
+  try{Directory.Delete(Storage.ModFolder(mod),true);ModManagement.MarkCustom();RefreshProfiles();Startup.Sync(settings.gamePath);RefreshMods(null);}catch(Exception e){Error(e);}
  }
  void Recover(){if(String.IsNullOrEmpty(settings.gamePath)||Sessions.GameRunning())return;try{using(var lease=Sessions.Acquire(settings.gamePath))Sessions.Restore(settings.gamePath,s=>{});}catch(Exception e){Error(e);}}
 #if ATELIER_UPDATER
@@ -167,6 +175,7 @@ public class MainForm : Form {
  void UpdateStatus(){
   bool running=Sessions.GameRunning(),installed=Startup.Installed(settings.gamePath);Mod mod=Selected;
   enable.Enabled=!busy&&mod!=null&&!mod.enabled;disable.Enabled=!busy&&mod!=null&&mod.enabled;
+  settingsLink.Enabled=!busy&&mod!=null;profiles.Enabled=!busy;profileMenu.Enabled=!busy;libraryReview.Enabled=!busy;
   install.Enabled=!busy&&!running;uninstall.Enabled=!busy&&!running&&installed;list.Enabled=!busy;gamePath.Enabled=!busy;theme.Enabled=!busy;
   string pathText=String.IsNullOrEmpty(settings.gamePath)?"Choose your Resleriana game folder…":settings.gamePath;if(gamePath.Text!=pathText){gamePath.Text=pathText;tips.SetToolTip(gamePath,pathText);}
   int enabled=list.Items.Cast<Mod>().Count(m=>m.enabled);count.Text="Your mods"+(list.Items.Count==0?"":"  ·  "+enabled+" enabled");
@@ -187,6 +196,7 @@ public static class Program {
   if(Environment.GetEnvironmentVariable("ATELIER_LOADER_UPDATE_FIXTURE")=="1"&&Environment.GetEnvironmentVariable("ATELIER_LOADER_TEST_ROOT") is string testRoot)Storage.Root=Path.GetFullPath(testRoot);
 #endif
   Directory.CreateDirectory(Storage.Root);
+  if(args.Length==1&&args[0]=="--ui-test-fixture")SelfTest.PrepareUiFixture();
   if(args.Length==2&&(args[0]=="--install-loader"||args[0]=="--uninstall-loader")){
    try{Storage.UnpackRuntime();if(args[0]=="--install-loader")Startup.Install(args[1]);else Startup.Uninstall(args[1]);return 0;}catch(Exception error){Storage.Log(error.Message);return 1;}
   }

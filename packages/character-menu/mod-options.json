@@ -1,0 +1,11 @@
+{
+  "version": "2.0",
+  "options": [
+    {
+      "key": "combat-follow-r3",
+      "label": "Use R3 character in battle (next launch)",
+      "type": "bool",
+      "defaultValue": "true"
+    }
+  ]
+}
