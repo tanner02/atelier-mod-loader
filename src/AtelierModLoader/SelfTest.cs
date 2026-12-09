@@ -11,7 +11,7 @@ public static class SelfTest {
   Storage.Root=Path.Combine(Path.GetTempPath(),"AtelierLoaderUi-"+Guid.NewGuid().ToString("N"));Directory.CreateDirectory(Storage.Root);
   var mod=new Mod{id=Guid.NewGuid().ToString("N"),name="Resleriana Character Menu",version="2.0",characterMenu=true,priority=1};
   mod.options.Add(new SettingDefinition{key=CombatOptions.FollowOption,label="Use R3 character in battle (next launch)",type="bool",defaultValue="true"});
-  mod.files.Add(new ModFile{path="AtelierReslerianaRW_Data/StreamingAssets/fixture.txt",sha256=new string('a',64)});ModManagement.SaveMod(mod);
+  mod.files.Add(new ModFile{path="AtelierReslerianaRW_Data/StreamingAssets/fixture.txt",sha256=new string('a',64)});CharacterAssetsTests.PrepareFixture(mod);ModManagement.SaveMod(mod);
   var variant=new Mod{id=Guid.NewGuid().ToString("N"),name="Configurable asset example",version="1.0",enabled=false,options=new List<SettingDefinition>{new SettingDefinition{key="style",label="Style",type="choice",defaultValue="Original",choices=new[]{"Original","Alternate"}},new SettingDefinition{key="show",label="Show accessory",type="bool",defaultValue="true"}}};
   variant.files.Add(new ModFile{path="AtelierReslerianaRW_Data/StreamingAssets/fixture.txt",sha256=new string('b',64)});ModManagement.SaveMod(variant);
   ModManagement.SaveProfile("My adventure",Storage.Mods());
@@ -46,7 +46,7 @@ public static class SelfTest {
    AutoCombatOptionsTests.Run();
    CombatDynamicUIOptionsTests.Run();
    RuntimeExtractionTests.Run();
-   TrustedCombatAssetsTests.Run();
+   CharacterAssetsTests.Run();
    ModManagementTests.Run(root);
    var loaderAssembly=typeof(SelfTest).Assembly;
    Check(loaderAssembly.GetType("AtelierModLoader.Updates")==null&&loaderAssembly.GetType("AtelierModLoader.UpdatePackage")==null,"updater types are not in the assembly");
@@ -94,6 +94,12 @@ public static class SelfTest {
    if (arguments.Length > 1) {
     Mod character = Storage.Import(arguments[1]);
     Check(character.characterMenu && character.files.Count == 31, "existing PC character package import");
+    if(character.characterAssets){
+     Check(CharacterAssets.Available(character),"character data installed with the mod");
+     foreach(var asset in ModManagement.ActiveFiles(character).Where(f=>f.character_asset_id!=null))Check(Storage.Hash(CharacterAssets.Source(character,asset))==asset.sha256,"installed character data verified");
+     string realGame=Environment.GetEnvironmentVariable("ATELIER_COMBAT_TEST_GAME");
+     if(!String.IsNullOrEmpty(realGame)){Sessions.ValidateRuntime(realGame,new List<Mod>{character});var combatPlan=Sessions.Plan(realGame,new List<Mod>{character});Check(combatPlan.files.Count>31,"real-game combat redirects validated without writing game files");}
+    }
     if(character.options.Any(d=>d.key==CombatOptions.FollowOption)){
      Check(CombatOptions.FollowsSelection(character),"package combat checkbox defaults enabled on import");
      string id=character.id;character.options.Clear();character.version="1.0";character.settings[CombatOptions.SettingsKey]="off";ModManagement.SaveMod(character);

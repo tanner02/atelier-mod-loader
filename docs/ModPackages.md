@@ -54,7 +54,7 @@ Setting types:
 
 Settings keys are unique and case sensitive. Manifests may declare up to 128 options. Package-provided user settings, enabled status and priority are not imported; each import starts with defaults and a neutral priority.
 
-The verified legacy Character Menu package can declare its version and the same `options` array in `mod/mod-options.json`. Its `combat-follow-r3` boolean enables the bundled combat appearance feature; the package sets its default to `"true"`. The loader renders this through its generic settings controls. Saved `"false"` disables combat replacement while keeping field selection. Changes apply on the next launch and are included in profiles. Packages cannot supply executable runtime code.
+The verified legacy Character Menu package can declare its version and the same `options` array in `mod/mod-options.json`. Character Menu 2.2 includes `mod/combat/` manifests and assets, requires loader 0.5.1 or later, and installs that data into its own library folder. Its `combat-follow-r3` boolean enables the combat appearance feature; the package sets its default to `"true"`. The loader renders this through its generic settings controls. Saved `"false"` disables combat replacement while keeping field selection. Changes apply on the next launch and are included in profiles. Packages cannot supply executable runtime code.
 
 ## Compatibility
 

@@ -12,7 +12,7 @@ Import mod ZIPs, enable the mods you want, and launch the game normally. The loa
 4. Use each mod's toggle to enable or disable it; expand **Mod settings** for its options.
 5. Select **Install loader**, then launch through your usual game shortcut, launcher, or Steam.
 
-The optional **Resleriana-PC-Character-Menu.zip** is available in the first release. It contains only mod assets and loader metadataâ€”import it directly into this loader. After loading your save, press **Right Stick** (controller) or **X** (keyboard) to choose a free-roam character.
+The optional **Resleriana-PC-Character-Menu.zip** is available in Releases. It contains the character assets and mod metadata; import it directly into this loader. Character Menu 2.2 requires loader 0.5.1 or later. After loading your save, press **Right Stick** (controller) or **X** (keyboard) to choose a free-roam character.
 
 Dungeon smashes use the selected character's own equipment where supported, including Lara's umbrella and Wilbell's broom.
 

@@ -31,7 +31,7 @@ public static class Sessions {
   foreach (var mod in ModManagement.Ordered(mods)) foreach (var item in ModManagement.ActiveFiles(mod)) {
    if (!Storage.IsAsset(item.path)) throw new IOException("Unsupported asset path.");
    string target = Storage.Safe(game, item.path);
-   string source = TrustedCombatAssets.Source(mod,item);
+   string source = CharacterAssets.Source(mod,item);
    if (Storage.Hash(source) != item.sha256) throw new IOException("Mod library checksum mismatch: " + mod.name);
    string original = File.Exists(target) ? Storage.Hash(target) : null;
    if (!String.IsNullOrEmpty(item.original_sha256) && original != item.original_sha256)
@@ -41,7 +41,7 @@ public static class Sessions {
    // The highest-priority mod wins; approval binds the complete current overlap set.
    if(targets.Add(item.path))plan.files.Add(new Entry { path = item.path, source = source, originalHash = original, modHash = item.sha256 });
   }
-  TrustedCombatAssets.ValidatePlan(game,mods,plan);
+  CharacterAssets.ValidatePlan(game,mods,plan);
   return plan;
  }
  public static void Apply(Journal plan, Action<string> log) {
@@ -101,6 +101,7 @@ public static class Sessions {
  public static void ValidateRuntime(string game, List<Mod> mods) {
   ModManagement.RequireCompatibility(game,mods);
   if (!mods.Any(m => m.characterMenu)) return;
+  if(mods.Any(m=>m.characterMenu&&CombatOptions.Enabled(m)&&!CharacterAssets.Available(m)))throw new IOException("Import the current Character Menu ZIP to install its character assets, or disable its combat option.");
   if (mods.Count(m => m.characterMenu) != 1) throw new IOException("Enable only one Character Menu version.");
   var build = Storage.Read<CharacterBuild>(Path.Combine(Storage.Runtime, "build.json"));
   if (Storage.Hash(Path.Combine(game, "GameAssembly.dll")) != build.native_sha256 ||

@@ -8,7 +8,15 @@ powershell -NoProfile -ExecutionPolicy Bypass -File src/AtelierModLoader/Build.p
 
 The result is `outputs/Atelier-Mod-Loader/AtelierModLoader.exe`, a self-contained native WinUI 3 application. .NET, the Windows App SDK UI runtime, and the Character Menu activator are included in the single EXE. End users do not need an SDK, a .NET installation, or PowerShell. The build references the WinUI component package instead of the full Windows App SDK feature set.
 
-Combat catalogs are compressed inside the assembly at build time and extracted with their existing verified hashes. Source files and embedded asset duplicates are excluded from the outer bundle. Normal launches reuse the extracted runtime cache.
+Character models, portraits, catalogs and other game assets belong to the separate Character Menu ZIP. None are embedded in the loader. Import extracts and verifies these assets once into that mod's library folder; normal launches read them directly. The loader contains only the activator code and its small configuration files. Existing cached character data is migrated into the installed mod without changing its ID, profiles or settings.
+
+Build the data-only mod package separately with Python 3:
+
+```powershell
+python packages/character-menu/Build.py --field-package path/to/previous/Resleriana-PC-Character-Menu.zip --output outputs/Resleriana-PC-Character-Menu.zip
+```
+
+The field package supplies the verified field assets. Combat data is under `packages/character-menu/combat`; every asset is checked against its manifest. Character Menu 2.2 requires loader 0.5.1 or later. No package scripts or native executables are loaded.
 
 `--ui-test-fixture` opens the Focus interface with an isolated temporary library, disables worker installation, and verifies native checkbox persistence, inline equipment settings, profile switching, themes, minimum-width layout and smooth collapse/reversal. It writes `ui-fixture-result.json` and rendered previews inside that temporary library; it never changes the real mod library or installed game.
 

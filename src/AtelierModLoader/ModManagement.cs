@@ -57,7 +57,7 @@ public static class ModManagement {
   var values=ValidateSettings(mod,mod.settings);
   var active=mod.files.Where(f=>f.when==null||f.when.All(p=>values.TryGetValue(p.Key,out string value)&&value==p.Value)).ToList();
   if(active.GroupBy(f=>f.path,StringComparer.OrdinalIgnoreCase).Any(g=>g.Count()>1))throw new IOException("More than one variant selects the same file in "+mod.name+".");
-  return TrustedCombatAssets.Apply(mod,active);
+  return CharacterAssets.Apply(mod,active);
  }
  public static List<Mod> Ordered(IEnumerable<Mod> mods) { return mods.OrderByDescending(m=>m.priority).ThenBy(m=>m.name,StringComparer.OrdinalIgnoreCase).ThenBy(m=>m.id,StringComparer.Ordinal).ToList(); }
  public static List<ModConflict> FindConflicts(IEnumerable<Mod> mods) {
@@ -142,7 +142,7 @@ public static class ModManagement {
    ValidateValue(definition,definition.defaultValue);
   }
   foreach(var file in mod.files) {
-   if(file.builtin_id!=null)throw new IOException("Package files cannot declare built-in loader resources.");
+   if(file.character_asset_id!=null)throw new IOException("Package files cannot declare internal character asset markers.");
    if(file.sha256==null||file.sha256.Length!=64||file.sha256.Any(c=>!Uri.IsHexDigit(c)))throw new IOException("Invalid asset checksum.");
    Storage.Safe(Storage.Root,SourcePath(file));
    foreach(var pair in file.when??new Dictionary<string,string>()) {

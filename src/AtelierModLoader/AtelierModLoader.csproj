@@ -19,7 +19,7 @@
     <DebugType>none</DebugType>
     <ImplicitUsings>disable</ImplicitUsings>
     <Nullable>disable</Nullable>
-    <Version>0.5.0</Version>
+    <Version>0.5.1</Version>
     <AssemblyTitle>Atelier Mod Loader</AssemblyTitle>
     <Description>Experimental mod loader for Atelier Resleriana RW PC</Description>
     <ApplicationManifest>app.manifest</ApplicationManifest>
@@ -36,7 +36,6 @@
     <EmbeddedResource Include="support/payload-manifest.json" LogicalName="support/payload-manifest.json" />
     <EmbeddedResource Include="support/runtime/layout.json" LogicalName="support/runtime/layout.json" />
     <EmbeddedResource Include="support/runtime/selector.bin" LogicalName="support/runtime/selector.bin" />
-    <EmbeddedResource Include="support/combat/**/*" LogicalName="support/combat/%(RecursiveDir)%(Filename)%(Extension)" />
     <EmbeddedResource Include="native/version.dll" LogicalName="bootstrap/version.dll" />
     <EmbeddedResource Include="native/minhook.x64.dll" LogicalName="bootstrap/minhook.dll" />
     <EmbeddedResource Include="ThirdPartyNotices.txt" LogicalName="licenses/ThirdPartyNotices.txt" />
@@ -48,48 +47,5 @@
       <FilesToBundle Remove="@(FilesToBundle)" Condition="$([System.String]::Copy('%(FilesToBundle.RelativePath)').StartsWith('support\')) Or $([System.String]::Copy('%(FilesToBundle.RelativePath)').StartsWith('native\')) Or '%(FilesToBundle.RelativePath)' == 'App.xaml' Or '%(FilesToBundle.RelativePath)' == 'app.manifest' Or '%(FilesToBundle.RelativePath)' == 'Build.ps1' Or '%(FilesToBundle.RelativePath)' == 'ThirdPartyNotices.txt'" />
     </ItemGroup>
   </Target>
-  <UsingTask TaskName="PackCombatCatalogs" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)/Microsoft.Build.Tasks.Core.dll">
-    <ParameterGroup>
-      <Sources ParameterType="Microsoft.Build.Framework.ITaskItem[]" Required="true" />
-      <Destination ParameterType="System.String" Required="true" />
-      <Resources ParameterType="Microsoft.Build.Framework.ITaskItem[]" Output="true" />
-    </ParameterGroup>
-    <Task>
-      <Using Namespace="System.IO" />
-      <Using Namespace="System.IO.Compression" />
-      <Using Namespace="System.Security.Cryptography" />
-      <Code Type="Fragment" Language="cs"><![CDATA[
-        Directory.CreateDirectory(Destination);
-        var resources = new System.Collections.Generic.List<Microsoft.Build.Framework.ITaskItem>();
-        for (int i = 0; i < Sources.Length; i++) {
-          string digest;
-          using (var sha = SHA256.Create())
-          using (var input = File.OpenRead(Sources[i].ItemSpec)) digest = System.BitConverter.ToString(sha.ComputeHash(input)).Replace("-", "");
-          var path = Path.Combine(Destination, "q10-" + digest + ".catalog.br");
-          if (!File.Exists(path)) {
-            // Reflection keeps the inline task compatible with its netstandard compile references.
-            var optionsType = System.Type.GetType("System.IO.Compression.BrotliCompressionOptions, System.IO.Compression.Brotli", true);
-            var options = System.Activator.CreateInstance(optionsType);
-            optionsType.GetProperty("Quality").SetValue(options, 10);
-            var temporary = path + ".writing";
-            using (var output = File.Create(temporary))
-            using (var packed = (Stream)System.Activator.CreateInstance(System.Type.GetType("System.IO.Compression.BrotliStream, System.IO.Compression.Brotli", true), output, options, false))
-            using (var input = File.OpenRead(Sources[i].ItemSpec)) input.CopyTo(packed);
-            File.Move(temporary, path);
-          }
-          var item = new Microsoft.Build.Utilities.TaskItem(path);
-          item.SetMetadata("LogicalName", Sources[i].GetMetadata("LogicalName"));
-          resources.Add(item);
-        }
-        Resources = resources.ToArray();
-      ]]></Code>
-    </Task>
-  </UsingTask>
-  <Target Name="PackEmbeddedCombatCatalogs" BeforeTargets="AssignTargetPaths">
-    <ItemGroup><_CatalogsToPack Include="@(EmbeddedResource)" Condition="'%(EmbeddedResource.Filename)%(EmbeddedResource.Extension)' == 'catalog.json'" /></ItemGroup>
-    <PackCombatCatalogs Sources="@(_CatalogsToPack)" Destination="$(IntermediateOutputPath)packed-catalogs">
-      <Output TaskParameter="Resources" ItemName="_PackedCatalogs" />
-    </PackCombatCatalogs>
-    <ItemGroup><EmbeddedResource Remove="@(_CatalogsToPack)" /><EmbeddedResource Include="@(_PackedCatalogs)" /></ItemGroup>
-  </Target>
+
 </Project>

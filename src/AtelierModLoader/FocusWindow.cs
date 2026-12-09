@@ -72,6 +72,7 @@ public sealed partial class FocusWindow : Window {
    ReloadLibrary();ReloadProfiles();
    if(fixture){await Task.Delay(300);await RunFixtureChecks();}
    if(!fixture){Recover();await RefreshWorker();
+    if(Storage.Mods().Any(m=>m.enabled&&m.characterMenu&&CombatOptions.Enabled(m)&&!CharacterAssets.Available(m)))Notify("Import the current Character Menu ZIP to install its character assets.");
    }
   };
   timer=DispatcherQueue.CreateTimer();timer.Interval=TimeSpan.FromSeconds(1);timer.Tick+=async(s,e)=>{if(closed)return;UpdateStatus();if(!fixture&&!busy&&!modal){

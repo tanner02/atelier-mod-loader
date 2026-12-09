@@ -13,11 +13,11 @@ using System.Threading.Tasks;
 using System.Text.Json;
 
 namespace AtelierModLoader {
-public class ModFile { public string path; public string sha256; public string original_sha256; public string source; public Dictionary<string,string> when; public string builtin_id; }
+public class ModFile { public string path; public string sha256; public string original_sha256; public string source; public Dictionary<string,string> when; public string character_asset_id; }
 public class Mod {
  public string id, name, version;
  public string game = "resleriana-rw-pc";
- public bool enabled = true, characterMenu;
+ public bool enabled = true, characterMenu, characterAssets;
  public int priority;
  public Dictionary<string,string> settings = new Dictionary<string,string>();
  public List<SettingDefinition> options = new List<SettingDefinition>();
@@ -93,56 +93,21 @@ public static class Storage {
   return Path.Combine(Library, mod.id);
  }
  public static void UnpackRuntime() {
-  var assembly = Assembly.GetExecutingAssembly();
-  // Catalog compression changes distribution size only; extracted bytes retain the existing hashes.
-  UnpackRuntimeResources(assembly.GetManifestResourceNames(), name=>{
-   var stream=assembly.GetManifestResourceStream(name);
-   string normalized=name.Replace('\\','/');
-   return normalized.StartsWith("support/combat/",StringComparison.Ordinal)&&normalized.EndsWith("/catalog.json",StringComparison.Ordinal)
-    ? new System.IO.Compression.BrotliStream(stream,System.IO.Compression.CompressionMode.Decompress):stream;
-  });
- }
- // These hashes are read from this assembly's immutable manifests, never the extracted copies.
- internal static Dictionary<string,string> CombatResourceHashes(IEnumerable<string> names,Func<string,Stream> open) {
-  var resources=new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase);
-  foreach(string name in names) {
-   string normalized=name.Replace('\\','/');
-   if(normalized.StartsWith("support/combat/",StringComparison.Ordinal)&&!resources.TryAdd(normalized,name))throw new IOException("Duplicate bundled combat resource.");
-  }
-  var hashes=new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase);
-  foreach(var entry in resources.Where(p=>p.Key.EndsWith("/manifest.json",StringComparison.Ordinal))) {
-   Safe(Runtime,entry.Key.Substring(8));
-   using var input=open(entry.Value)??throw new IOException("Missing bundled combat manifest.");
-   using var reader=new StreamReader(input);var manifest=Json.Deserialize<CombatAssetManifest>(reader.ReadToEnd());
-   if(manifest?.files==null||manifest.files.Count==0||manifest.files.Count>64)throw new IOException("Invalid bundled combat asset manifest.");
-   string prefix=entry.Key.Substring(0,entry.Key.Length-"manifest.json".Length)+"files/";
-   foreach(var file in manifest.files) {
-    if(file==null||!IsAsset(file.path)||file.sha256==null||file.sha256.Length!=64||!file.sha256.All(Uri.IsHexDigit))throw new IOException("Invalid bundled combat asset entry.");
-    string resource=prefix+file.path;Safe(Runtime,resource.Substring(8));
-    if(!resources.ContainsKey(resource))throw new IOException("Missing bundled combat asset resource: "+resource);
-    if(!hashes.TryAdd(resource,file.sha256.ToLowerInvariant()))throw new IOException("Duplicate bundled combat asset entry.");
-   }
-  }
-  return hashes;
+  var assembly=Assembly.GetExecutingAssembly();
+  UnpackRuntimeResources(assembly.GetManifestResourceNames(),assembly.GetManifestResourceStream);
+  CharacterAssets.MigrateLegacy();
  }
  internal static int UnpackRuntimeResources(string[] names,Func<string,Stream> open) {
-  Directory.CreateDirectory(Runtime);
-  var combatHashes=CombatResourceHashes(names,open);int skipped=0;
+  Directory.CreateDirectory(Runtime);int skipped=0;
   foreach(string resource in names.Where(n=>n.Replace('\\','/').StartsWith("support/",StringComparison.Ordinal))) {
-   string normalized=resource.Replace('\\','/'),relative=normalized.Substring(8);
-   string target=Safe(Runtime,relative);
-   combatHashes.TryGetValue(normalized,out string expected);
-   if(expected!=null&&File.Exists(target)&&Hash(target)==expected){skipped++;continue;}
-   Directory.CreateDirectory(Path.GetDirectoryName(target));
-   string temporary=Safe(Runtime,relative+".writing");
-   try {
-    using(var input=open(resource)??throw new IOException("Missing bundled support resource."))using(var output=File.Create(temporary))input.CopyTo(output);
-    string actual=Hash(temporary);
-    if(expected!=null&&actual!=expected)throw new IOException("Bundled combat asset checksum mismatch: "+relative);
-    if(File.Exists(target)&&Hash(target)==actual)File.Delete(temporary);
-    else if(File.Exists(target))File.Replace(temporary,target,null);
-    else File.Move(temporary,target);
-   } finally {if(File.Exists(temporary))File.Delete(temporary);}
+   string relative=resource.Replace('\\','/').Substring(8);
+   if(relative.StartsWith("combat/",StringComparison.OrdinalIgnoreCase))throw new IOException("Character assets must be supplied by the mod package, not the loader.");
+   string target=Safe(Runtime,relative);Directory.CreateDirectory(Path.GetDirectoryName(target));string temporary=Safe(Runtime,relative+".writing");
+   try{
+    using(var input=open(resource)??throw new IOException("Missing loader support resource."))using(var output=File.Create(temporary))input.CopyTo(output);
+    if(File.Exists(target)&&Hash(target)==Hash(temporary)){File.Delete(temporary);skipped++;}
+    else if(File.Exists(target))File.Replace(temporary,target,null);else File.Move(temporary,target);
+   }finally{if(File.Exists(temporary))File.Delete(temporary);}
   }
   return skipped;
  }
@@ -176,10 +141,10 @@ public static class Storage {
     }
    }
    var manifests = Directory.GetFiles(pending, "atelier-mod.json", SearchOption.AllDirectories);
-   Mod mod; string payload;
+   Mod mod; string payload; string characterPayload=null;
    if (manifests.Length == 1) {
     mod = Read<Mod>(manifests[0]); payload = Path.Combine(Path.GetDirectoryName(manifests[0]), "files");
-    mod.characterMenu = false;
+    mod.characterMenu = false; mod.characterAssets=false;
     if (mod.game != "resleriana-rw-pc") throw new IOException("This package targets another game.");
    } else {
     var legacy = Directory.GetFiles(pending, "payload-manifest.json", SearchOption.AllDirectories);
@@ -190,13 +155,14 @@ public static class Storage {
      // Prior label-only revisions use the same verified asset manifest.
      // Runtime code always comes from this app, never from an imported ZIP.
      string packageBuildHash=File.Exists(buildPath)?Hash(buildPath):null;
-     if(packageBuildHash==null||!new[]{Hash(Path.Combine(Runtime,"build.json")),"7a0bd85a9edf8a8f5f9239b964573299bbbd54dbee1fabfdbe67691cacd3b448","27d3b98fe98ecc932c89bf6a4444c6cb5b4c7d3eb61c6b4bf3a69d1a4c0a0fff","8e0484a11452ccbd52bc80d4ff0158478a5c92d68f07651c8ea54e1eb134c53a","293e531a0aed76540a184c1eca4e6189241d26f4e3ba529095d0f7cb7c23611c","41cb3d6ec6e9e333f8b5e870ecc3190da8125bd32677748174de242f8920d121","7206e3f897ef2d488d6df70eedc3180c1a5057dadf90a7a29e21576b80c1a4dc"}.Contains(packageBuildHash))
+     if(packageBuildHash==null||!new[]{Hash(Path.Combine(Runtime,"build.json")),"3781d7a22e3347368a8bfb29f92bd31e0c2391f4b83b055e92b113795e3ceac2","7a0bd85a9edf8a8f5f9239b964573299bbbd54dbee1fabfdbe67691cacd3b448","27d3b98fe98ecc932c89bf6a4444c6cb5b4c7d3eb61c6b4bf3a69d1a4c0a0fff","8e0484a11452ccbd52bc80d4ff0158478a5c92d68f07651c8ea54e1eb134c53a","293e531a0aed76540a184c1eca4e6189241d26f4e3ba529095d0f7cb7c23611c","41cb3d6ec6e9e333f8b5e870ecc3190da8125bd32677748174de242f8920d121","7206e3f897ef2d488d6df70eedc3180c1a5057dadf90a7a29e21576b80c1a4dc"}.Contains(packageBuildHash))
       throw new IOException("Unsupported Character Menu version. Use the compatible release listed in README.");
      if (Hash(legacy[0]) != Hash(Path.Combine(Runtime, "payload-manifest.json"))) throw new IOException("Unsupported Character Menu manifest.");
      string optionsPath=Path.Combine(support,"mod-options.json");
      var packageOptions=File.Exists(optionsPath)?Read<Mod>(optionsPath):null;
      mod = new Mod { name = "Resleriana Character Menu", version = packageOptions?.version??"1.0", options=packageOptions?.options??new List<SettingDefinition>(), characterMenu = true, files = Read<List<ModFile>>(legacy[0]) };
      payload = Path.Combine(support, "payload");
+     if(Directory.Exists(Path.Combine(support,"combat"))){characterPayload=Path.Combine(support,"combat");CharacterAssets.ValidateDirectory(characterPayload);mod.characterAssets=true;}
     } else {
      var roots = Directory.GetDirectories(pending, "AtelierReslerianaRW_Data", SearchOption.AllDirectories);
      if (roots.Length != 1) throw new IOException("ZIP needs atelier-mod.json or a single AtelierReslerianaRW_Data/StreamingAssets folder. PS5 packages and unrelated ZIPs are unsupported.");
@@ -229,11 +195,12 @@ public static class Storage {
    }
    foreach (var installed in Mods()) {
     if(installed.name!=mod.name||Json.Serialize(installed.files)!=Json.Serialize(mod.files))continue;
-    if(installed.characterMenu&&mod.characterMenu&&(installed.version!=mod.version||Json.Serialize(installed.options)!=Json.Serialize(mod.options))){
-     // Package metadata upgrades retain the existing mod ID, profiles and extracted assets.
-     // In particular, preserve an explicit legacy opt-out when introducing the checkbox.
+    if(installed.characterMenu&&mod.characterMenu&&(characterPayload!=null||installed.version!=mod.version||Json.Serialize(installed.options)!=Json.Serialize(mod.options))){
      if(!installed.settings.ContainsKey(CombatOptions.FollowOption)&&installed.settings.TryGetValue(CombatOptions.SettingsKey,out string legacyMode)&&legacyMode=="off"&&mod.options.Any(d=>d.key==CombatOptions.FollowOption&&d.type=="bool"))installed.settings[CombatOptions.FollowOption]="false";
-     installed.options=mod.options;installed.version=mod.version;installed.settings=ModManagement.ValidateSettings(installed,installed.settings);ModManagement.SaveMod(installed);return installed;
+     installed.options=mod.options;installed.version=mod.version;installed.settings=ModManagement.ValidateSettings(installed,installed.settings);
+     if(characterPayload!=null)CharacterAssets.Install(characterPayload,installed,()=>{installed.characterAssets=true;ModManagement.SaveMod(installed);});
+     else ModManagement.SaveMod(installed);
+     return installed;
     }
     if(installed.version==mod.version)throw new IOException("This version is already in your mod library.");
    }
@@ -245,7 +212,8 @@ public static class Storage {
      string target = Safe(Path.Combine(destination, "files"), source);
      Directory.CreateDirectory(Path.GetDirectoryName(target)); File.Copy(Safe(payload, source), target);
     }
-    Save(Path.Combine(destination, "installed.json"), mod);
+    if(characterPayload!=null)CharacterAssets.Install(characterPayload,mod,()=>Save(Path.Combine(destination,"installed.json"),mod));
+    else Save(Path.Combine(destination, "installed.json"), mod);
    } catch { Directory.Delete(destination, true); throw; }
    return mod;
   } finally { Directory.Delete(pending, true); }
