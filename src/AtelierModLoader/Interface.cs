@@ -44,7 +44,7 @@ public class ModList:ListBox {
   if(selected)using(var brush=new SolidBrush(Palette.Gold))e.Graphics.FillRectangle(brush,e.Bounds.Left,e.Bounds.Top,(int)(3*scale),e.Bounds.Height);
   using(var title=new Font("Segoe UI Semibold",10.5f))TextRenderer.DrawText(e.Graphics,mod.name,title,new Rectangle(e.Bounds.Left+pad,e.Bounds.Top+(int)(15*scale),e.Bounds.Width-pad-right,(int)(27*scale)),Palette.Ink,TextFormatFlags.EndEllipsis|TextFormatFlags.NoPadding|TextFormatFlags.SingleLine);
   using(var detail=new Font("Segoe UI",8.5f)){
-   string description="v"+mod.version+"   ·   "+mod.files.Count+" files"+(mod.characterMenu?"   ·   Character selector":"   ·   Asset mod");
+   string description="v"+mod.version+"   ·   "+mod.files.Count+" files"+(mod.characterMenu?"   ·   Character selector":"   ·   Asset mod")+"   ·   Priority "+mod.priority;
    TextRenderer.DrawText(e.Graphics,description,detail,new Rectangle(e.Bounds.Left+pad,e.Bounds.Top+(int)(44*scale),e.Bounds.Width-pad-right,(int)(22*scale)),Palette.Muted,TextFormatFlags.EndEllipsis|TextFormatFlags.NoPadding|TextFormatFlags.SingleLine);
    TextRenderer.DrawText(e.Graphics,mod.enabled?"●  Enabled":"○  Disabled",detail,new Rectangle(e.Bounds.Right-right,e.Bounds.Top,right-(int)(12*scale),e.Bounds.Height),mod.enabled?Palette.Sage:Palette.Muted,TextFormatFlags.VerticalCenter|TextFormatFlags.Right|TextFormatFlags.NoPadding);
   }

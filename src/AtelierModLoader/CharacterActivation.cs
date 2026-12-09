@@ -16,9 +16,10 @@ public class CharacterLayout {
  public uint[][] runtime_functions_relative;
  public int[] external_rel32_fixups;
  public CharacterPatch[] patches;
+ public long[][] weapon_grip_rules;
 }
 public static class CharacterActivation {
- public static void Run(int pid,string game,Action<string> log,CancellationToken cancel) {
+ public static void Run(int pid,string game,Action<string> log,CancellationToken cancel,Mod mod=null) {
   var build=Storage.Read<CharacterBuild>(Path.Combine(Storage.Runtime,"build.json"));
   foreach(var file in build.runtime_files.Where(f=>f.path.EndsWith(".bin")||f.path.EndsWith(".json")))
    if(Storage.Hash(Storage.Safe(Storage.Runtime,file.path))!=file.sha256)throw new IOException("Runtime payload checksum mismatch.");
@@ -35,7 +36,12 @@ public static class CharacterActivation {
    if(address!=0&&ReslerianaRuntime.FieldReady(pid,address,build.field_manager_type_rva)) {
     cancel.ThrowIfCancellationRequested();
     var code=File.ReadAllBytes(Path.Combine(Storage.Runtime,"runtime/selector.bin"));
-    ReslerianaRuntime.Activate(pid,address,layout.new_rva,code,layout.external_rel32_fixups,layout.runtime_functions_relative.SelectMany(r=>r).ToArray(),layout.patches.Select(p=>p.rva).ToArray(),layout.patches.Select(p=>Convert.FromHexString(p.before)).ToArray(),layout.patches.Select(p=>Convert.FromHexString(p.after)).ToArray());
+    code=CharacterOptions.Prepare(code,layout,mod);
+    code=OutfitOptions.Prepare(code,layout,mod);
+    code=CombatOptions.Prepare(code,layout,mod);
+    code=CombatPortraitOptions.Prepare(code,layout,mod);
+    code=CombatVoiceOptions.Prepare(code,layout,mod);
+    ReslerianaRuntime.Activate(pid,address,layout.new_rva,code,layout.external_rel32_fixups,layout.runtime_functions_relative.SelectMany(r=>r).ToArray(),layout.patches.Select(p=>p.rva).ToArray(),layout.patches.Select(p=>Convert.FromHexString(p.before)).ToArray(),layout.patches.Select(p=>Convert.FromHexString(p.after)).ToArray(),CombatOptions.FollowsSelection(mod)?AutoCombatOptions.InitialState:null);
     if(Storage.Hash(Path.Combine(game,"GameAssembly.dll"))!=build.native_sha256)throw new IOException("Original game DLL changed on disk.");
     log("Character selector enabled. Press R3.");return;
    }

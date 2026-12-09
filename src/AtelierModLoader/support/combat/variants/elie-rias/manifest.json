@@ -1,0 +1,162 @@
+{
+  "files": [
+    {
+      "path": "AtelierReslerianaRW_Data/StreamingAssets/aa/Embed/ebb673750e5a1eafab583abcc46e8568.bundle",
+      "original_sha256": null,
+      "sha256": "dab8e3f38b2c75f388bc7ea62b7fde29813766de6f8adc4060c31c2575e2d7f6"
+    },
+    {
+      "path": "AtelierReslerianaRW_Data/StreamingAssets/aa/Embed/9991a3276340dfb041dda0f3e6dde8b8.bundle",
+      "original_sha256": "57b67ad05dc86876e260dc4afd45de0565cabebe54413a7cf385abc446cfd0a4",
+      "sha256": "ae2ca3bb88bc9866525706e6cd080ff4ee9f601b7e3453e5af03ff630f5f4e84"
+    },
+    {
+      "path": "AtelierReslerianaRW_Data/StreamingAssets/aa/Embed/7fb570412ed102615687d7f0aed7d236.bundle",
+      "original_sha256": "a6721bfc6028d21ae726466353240812f2cbacc5cf66d8e411964c3492165606",
+      "sha256": "c5b647fcf009955bc47df983a8c86e0c7582f7de9a50a4006f0fcafb22ec9389"
+    },
+    {
+      "path": "AtelierReslerianaRW_Data/StreamingAssets/aa/Embed/d50f889af3267c45a358c8a89133dbda.bundle",
+      "original_sha256": "dc8c093c57a1441aca7ff9dc415554c5bac4da02f6a6a72bbc89e51802a242d9",
+      "sha256": "3a0eea6a9a4ddc20232fbf31e47b0cf38ba20d3fe50188754e148890791b6fac"
+    },
+    {
+      "path": "AtelierReslerianaRW_Data/StreamingAssets/aa/catalog.json",
+      "original_sha256": "c05d2bc9a51f940ef0e3dfb3f94020ec05a8b25d0f7163b5b49d130c9e9df898",
+      "sha256": "f67484fbe7951b5f1de08047dc3dd9ea7509867f93b147d3f0d5385992b3ae61"
+    }
+  ],
+  "required_originals": [
+    {
+      "sha256": "6ed738c436a9467ff212a9b2e475604746e70c468f8c14290473ca897f0b00fe",
+      "path": "AtelierReslerianaRW_Data/StreamingAssets/aa/Embed/f9360f6b46ab7ad98212652d73380426.bundle"
+    },
+    {
+      "sha256": "959adce5cbf69ec59943f94b12cef0ab814100291b8d980e8486a6a60d975a59",
+      "path": "AtelierReslerianaRW_Data/StreamingAssets/aa/Embed/20787241b461aadc61c7bb018eeb7fc1.bundle"
+    },
+    {
+      "sha256": "6f9170e17ca6afee2c8455d5818ebebcc981587cf977121eda5ddb5e25cf4ca0",
+      "path": "AtelierReslerianaRW_Data/StreamingAssets/aa/Embed/2fccabb54d773397dc81bad51c7c6601.bundle"
+    },
+    {
+      "sha256": "ed5d611a80e49e6e27b1fb69b705d93994bdad71456f3beee06ffaf2ee6a6a40",
+      "path": "AtelierReslerianaRW_Data/StreamingAssets/aa/Embed/aae86123bfe427d5f8677df9457d7a54.bundle"
+    },
+    {
+      "sha256": "ad0a709fb583e573c10a37d294cde482fa89fead36ab844ce3c3b2a321d05fb7",
+      "path": "AtelierReslerianaRW_Data/StreamingAssets/aa/Embed/9541e6ea8c2de38b56bdbac24946f606.bundle"
+    },
+    {
+      "sha256": "cae864ddc65e15f464182a5012bfddfe7c29ec257b3743de5a7f5bf40eb54d80",
+      "path": "AtelierReslerianaRW_Data/StreamingAssets/aa/Embed/2bee25c34f3bacad099a3c27407a5155.bundle"
+    },
+    {
+      "sha256": "fd39a88180f9c7eb23e4518169bf4d628cb75a48044405e5a4bf7db561004b35",
+      "path": "AtelierReslerianaRW_Data/StreamingAssets/aa/Embed/2073718ae5d38d96d7930bf658ba09db.bundle"
+    },
+    {
+      "path": "AtelierReslerianaRW_Data/StreamingAssets/aa/Embed/3e2ab15802098c7da14503cb11c95040.bundle",
+      "expected_redirect_sha256": "483658e37784ff8d1394208199464b1116a4efa7c4f1534b03bfd727fa7bda6e",
+      "sha256": "d4278251ca6c3f22704735a1c6fe601b8fa967b8959a4324c73678ce472436bb"
+    },
+    {
+      "sha256": "dce5dced217d99f4f61beac51eba497e42cb1ba23cf6eb2dab041c0dbbae38c0",
+      "path": "AtelierReslerianaRW_Data/StreamingAssets/aa/Embed/47aaeb5b49ec812e1ba7d8964c84dd63.bundle"
+    },
+    {
+      "sha256": "ef2e9f6534446049375e61e7f5569501a20aae1580135b79cdff441e1844a936",
+      "path": "AtelierReslerianaRW_Data/StreamingAssets/aa/Embed/1d5a717317bb004bb74264affc8bc163.bundle"
+    },
+    {
+      "sha256": "b5ba1f789032b1357a6a5c29d8ecc72905804b5b4c2452b652cefec2d0f46e03",
+      "path": "AtelierReslerianaRW_Data/StreamingAssets/aa/Embed/b9fd607d5c11dee2a23d17b0f59e87ba.bundle"
+    },
+    {
+      "path": "AtelierReslerianaRW_Data/StreamingAssets/aa/Embed/c057c622f6532c7d88d2f6f38b833958.bundle",
+      "expected_redirect_sha256": "a0c2977b5c00fd9bfbbc9665c6a22ac2e07a900cc345a586c4b2f3198b8a8f64",
+      "sha256": "ece40008565525a3e1526b08aa1fb8eaca4255d9fc46f84ceaf8656e5bcc23b9"
+    },
+    {
+      "sha256": "d98cc4e5ff205599567cb7074ec2a0be3284cd9c95db4b2e7acc0311a5c622af",
+      "path": "AtelierReslerianaRW_Data/StreamingAssets/aa/Embed/a616d053cfff4fe1d606e8bec2a2a242.bundle"
+    },
+    {
+      "sha256": "99012bdac2ea83a8b4767dce8646aa5efcd7e8af2ff7e7809fa6880a7fbb9740",
+      "path": "AtelierReslerianaRW_Data/StreamingAssets/aa/Embed/ad039d5b2682bbb7c2380e06d2eaf8a4.bundle"
+    },
+    {
+      "sha256": "0c77794afe31709928ae51f68911c3fb633701949017e4222d5a68fe78ea2993",
+      "path": "AtelierReslerianaRW_Data/StreamingAssets/aa/Embed/abd9bf51288e8c2d678d837aac096877.bundle"
+    },
+    {
+      "sha256": "2c7ff3c217b78b689180dcd4989c882e6e9af9beb23db3ba94fbd7ac5283d6ee",
+      "path": "AtelierReslerianaRW_Data/StreamingAssets/aa/Embed/be0db562a2d3b61edd49a43df5556bc7.bundle"
+    },
+    {
+      "sha256": "4d813b258889d9dbaed5c5a1cef461e95b2d46aedc4666269941b9a754c08ac7",
+      "path": "AtelierReslerianaRW_Data/StreamingAssets/aa/Embed/55d77c7bf31b221c3a752ed052d890aa.bundle"
+    },
+    {
+      "sha256": "83ca5af55a1e29513e81675344eec698fe982a9867584d6e9cba7eba39cc9254",
+      "path": "AtelierReslerianaRW_Data/StreamingAssets/aa/Embed/ad029875840fbb80f77c38bb3205e59b.bundle"
+    },
+    {
+      "sha256": "62e8c1bed904ccdcf62774f0149fbc2d5e8b6c07b3ac5e8329a144e031f9a68e",
+      "path": "AtelierReslerianaRW_Data/StreamingAssets/aa/Embed/12cece993e4bf2c9a54d18c7e96a382f.bundle"
+    },
+    {
+      "sha256": "f3b61732cec207a0cb49f2ed16785411ed525d681b77ef75c424b2fdef7fe665",
+      "path": "AtelierReslerianaRW_Data/StreamingAssets/aa/Embed/49f91e5463cd8863769ac063e6cec7e0.bundle"
+    },
+    {
+      "sha256": "5a222cc85eaa687d6d91ea0d191b240d5311a22dedb257813ca03573d4f81b33",
+      "path": "AtelierReslerianaRW_Data/StreamingAssets/aa/Embed/de09508e13a080014f40971ad28af7a7.bundle"
+    },
+    {
+      "sha256": "20b0d6f039e655e78c9680b8216e8bfa683491c1b53aa464146143b30d69dc67",
+      "path": "AtelierReslerianaRW_Data/StreamingAssets/aa/Embed/8fe111a863d2f268726aa03c4bf0d3a4.bundle"
+    },
+    {
+      "sha256": "1ce6dee698128c1873a813f1fa75e53e63b225f84589327d83ed191072db5161",
+      "path": "AtelierReslerianaRW_Data/StreamingAssets/aa/Embed/59706ee523de59fefb91995fd154c17a.bundle"
+    },
+    {
+      "sha256": "6f3f36a8fa0fc23ceb9c3de27429db99bcd838e2b697d4d53679a00781a0bfa3",
+      "path": "AtelierReslerianaRW_Data/StreamingAssets/aa/Embed/f79ba4ed979638bfc73604e57c5a820b.bundle"
+    },
+    {
+      "path": "AtelierReslerianaRW_Data/StreamingAssets/aa/Embed/8e6e2b4c66d94914b315abe3a19477d0.bundle",
+      "expected_redirect_sha256": "b1543793388841b14e3c8cd1b3a59dfaca069ed54541d9995247b699c0a04c8b",
+      "sha256": "d0b82f35b6f62a077a133191ea6cd2a65f0422a4e61dfa35ef5a49eea2cddfe5"
+    },
+    {
+      "sha256": "6d9a90a3bec71821cb9166c2198012186006c475454b2016b336d23ea85f11ad",
+      "path": "AtelierReslerianaRW_Data/StreamingAssets/aa/Embed/19542adc5a2fd4c9d605733b4a2325ac.bundle"
+    },
+    {
+      "sha256": "c48c79cc086c6e9f5ecfa857c7567cdf5ceb08969f6850878a6f83d718d8f687",
+      "path": "AtelierReslerianaRW_Data/StreamingAssets/aa/Embed/348a3b199ceb06754a64308485c8aaf0.bundle"
+    },
+    {
+      "sha256": "ca190360dfd890973f4cadfbcb3575013cc9c4f2d3825d9cd171715731c1a584",
+      "path": "AtelierReslerianaRW_Data/StreamingAssets/aa/Embed/13923ce2e3432165d215a758e475d09e.bundle"
+    },
+    {
+      "sha256": "55d7f4c9b96be896932cbdb08a8fa1cd2b5a2b8f03e14b8b4fcf89db1becf95a",
+      "path": "AtelierReslerianaRW_Data/StreamingAssets/aa/Embed/f9e98e1e991083506cc9830b9c353d57.bundle"
+    },
+    {
+      "sha256": "d51ff3398ad0363810ca90bdd6add9e542aa201ca0297c426f2f19f3d24d9c98",
+      "path": "AtelierReslerianaRW_Data/StreamingAssets/aa/Embed/2f14bef7e05d0e2e8e8500bcde7abd29.bundle"
+    },
+    {
+      "sha256": "bd72ab60a83d1687865df2bf1a61820718f6bcf18c79075d38256d09a0542a7e",
+      "path": "AtelierReslerianaRW_Data/StreamingAssets/aa/Embed/fcc09a1aeccb3289737ff214229b267d.bundle"
+    },
+    {
+      "sha256": "02d8ea5ede0965a82e29f7c445d52cdb2c9c00f2c8e6f001c43f92c015692e1c",
+      "path": "AtelierReslerianaRW_Data/StreamingAssets/aa/Embed/f7b7ca4c24e49ac2e439ab2e89904ada.bundle"
+    }
+  ]
+}
